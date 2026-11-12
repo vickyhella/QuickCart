@@ -22,8 +22,21 @@ function error(message: string, status: number) {
   return Response.json({ error: message }, { status })
 }
 
+// 校验库（lib/product-validation.ts）保留英文供测试与站点复用，接口层统一转中文给工作台展示。
+function publishErrorMessage(message: string) {
+  const map: Record<string, string> = {
+    'To publish, add a product name.': '上架前请填写商品名称。',
+    'To publish, enter a valid Price.': '上架前请填写有效的售价。',
+    'To publish, Sale price must be lower than Price.': '上架前促销价必须低于售价。',
+    'To publish, each variant Sale price must be lower than its Price.': '上架前每个 SKU 的促销价必须低于其售价。',
+    'To publish, add at least one product image.': '上架前请至少上传一张商品图。',
+    'To publish, enable at least one variant with available stock.': '上架前请至少启用一个有可售量的 SKU。',
+  }
+  return map[message] ?? message
+}
+
 export async function GET(request: Request) {
-  if (!authorized(request)) return error('Authentication required.', 401)
+  if (!authorized(request)) return error('访问令牌无效或已过期。', 401)
   const payload = await getPayload({ config })
   const params = new URL(request.url).searchParams
   const page = Math.max(1, Number(params.get('page')) || 1)
@@ -50,49 +63,74 @@ export async function GET(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  if (!authorized(request)) return error('Authentication required.', 401)
+  if (!authorized(request)) return error('访问令牌无效或已过期。', 401)
   const payload = await getPayload({ config })
   const body = await request.json().catch(() => null)
-  if (!body || typeof body !== 'object' || Array.isArray(body)) return error('Invalid request body.', 400)
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return error('请求内容无效。', 400)
   const productID = typeof body.productID === 'string' ? body.productID : ''
-  if (!productID || typeof body.updatedAt !== 'string') return error('Product ID and preview version are required.', 400)
+  if (!productID || typeof body.updatedAt !== 'string') return error('缺少商品编号或预览版本号，请刷新后重试。', 400)
+  if (!['draft', 'publish', 'variant-enabled'].includes(body.action)) return error('不支持该操作。', 400)
 
   const original: any = await payload.findByID({ collection: 'products', id: productID, depth: 0, overrideAccess: true }).catch(() => null)
-  if (!original) return error('Product not found.', 404)
-  if (original.updatedAt !== body.updatedAt) return error('The product changed since preview. Refresh before applying.', 409)
+  if (!original) return error('独立站找不到该商品。', 404)
+  if (original.updatedAt !== body.updatedAt) return error('商品在预览后已被修改，请刷新后重试。', 409)
 
+  // 先算好要写入的数据与校验（都在预览版本仍有效的前提下）。
+  let data: Record<string, unknown>
   if (body.action === 'draft') {
-    const updated = await payload.update({ collection: 'products', id: productID, data: { status: 'draft' }, depth: 0, overrideAccess: true })
-    return Response.json({ productID: String(updated.id), updatedAt: updated.updatedAt, status: updated.status })
-  }
-
-  if (body.action === 'publish') {
+    data = { status: 'draft' }
+  } else if (body.action === 'publish') {
     const hasImage = Boolean(original.featuredImage || (Array.isArray(original.gallery) && original.gallery.length))
     const message = storedProductPublishError({ ...original, hasImage })
-    if (message) return error(message, 400)
-    const updated = await payload.update({ collection: 'products', id: productID, data: { status: 'published' }, depth: 0, overrideAccess: true })
-    return Response.json({ productID: String(updated.id), updatedAt: updated.updatedAt, status: updated.status })
-  }
-
-  if (body.action === 'variant-enabled') {
+    if (message) return error(publishErrorMessage(message), 400)
+    data = { status: 'published' }
+  } else {
     const variantID = typeof body.variantID === 'string' ? body.variantID : ''
     if (!variantID || typeof body.enabled !== 'boolean' || !Array.isArray(original.variants)) {
-      return error('Variant ID and enabled state are required.', 400)
+      return error('缺少 SKU 编号或可售状态。', 400)
     }
     const index = original.variants.findIndex((variant: any) => String(variant.id) === variantID)
-    if (index < 0) return error('Variant not found.', 404)
-    const variants = original.variants.map((variant: any, current: number) => current === index
-      ? { ...variant, enabled: body.enabled }
-      : variant)
-    const updated = await payload.update({ collection: 'products', id: productID, data: { variants }, depth: 0, overrideAccess: true })
-    return Response.json({ productID: String(updated.id), updatedAt: updated.updatedAt, variants: updated.variants })
+    if (index < 0) return error('独立站找不到该 SKU。', 404)
+    data = {
+      variants: original.variants.map((variant: any, current: number) => current === index
+        ? { ...variant, enabled: body.enabled }
+        : variant),
+    }
   }
 
-  return error('Unsupported action.', 400)
+  // 原子版本检查（CAS）：同一事务内先按预览版本条件推进 updatedAt 并持有行锁，
+  // 使并发写入者在版本已变化时失败（409），随后带 hooks 的正式写入加入同一事务。
+  // 若只用"先读后写"，批量发布扩大写入范围后会互相覆盖（如整组 SKU 状态被旧快照回写）。
+  const transactionID = await payload.db.beginTransaction()
+  if (transactionID == null) return error('服务暂时不可用，请稍后重试。', 500)
+  try {
+    const claimed = await payload.db.updateOne({
+      collection: 'products',
+      where: { and: [{ id: { equals: productID } }, { updatedAt: { equals: body.updatedAt } }] },
+      data: { updatedAt: new Date().toISOString() },
+      options: { atomic: true },
+      req: { transactionID },
+    })
+    if (!claimed) {
+      await payload.db.rollbackTransaction(transactionID)
+      return error('商品在预览后已被修改，请刷新后重试。', 409)
+    }
+    const updated = await payload.update({
+      collection: 'products', id: productID, data, depth: 0, overrideAccess: true, req: { transactionID },
+    })
+    await payload.db.commitTransaction(transactionID)
+    return Response.json({
+      productID: String(updated.id), updatedAt: updated.updatedAt, status: updated.status,
+      ...(data.variants ? { variants: updated.variants } : {}),
+    })
+  } catch (err) {
+    await payload.db.rollbackTransaction(transactionID)
+    throw err
+  }
 }
 
 export async function POST(request: Request) {
-  if (!authorized(request)) return error('Authentication required.', 401)
+  if (!authorized(request)) return error('访问令牌无效或已过期。', 401)
   const form = await request.formData().catch(() => null)
   const manifest = form?.get('product')
   if (!form || typeof manifest !== 'string' || manifest.length > 48_000) return error('商品草稿资料无效。', 400)

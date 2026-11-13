@@ -132,6 +132,20 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
       return { ...variant, ...prices }
     })
 
+    // 取消的组合：无库存且没有订单引用时真正删除，避免留下只有后台可见的停用规格。
+    const selectedKeys = new Set(selectedVariants.map((variant: any) => `${variant.length}|${variant.shape}|${variant.size}`))
+    const removable = new Set<string>()
+    for (const variant of oldVariants as any[]) {
+      if (variant.id == null || selectedKeys.has(`${variant.length}|${variant.shape}|${variant.size}`)) continue
+      if (Number(variant.stock || 0) > 0) continue
+      const referenced = await payload.find({
+        collection: 'orders',
+        where: { 'items.variantId': { equals: String(variant.id) } },
+        limit: 1, depth: 0, overrideAccess: true,
+      }).catch(() => null)
+      if (referenced && referenced.totalDocs === 0) removable.add(String(variant.id))
+    }
+
     const updated: any = await payload.update({
       collection: 'products', id,
       data: {
@@ -140,7 +154,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
         descriptionMode: body.descriptionMode === 'custom' ? 'custom' : 'auto', ...(body.descriptionMode === 'custom' ? { description: String(body.description || '') } : {}),
         seoTitleMode: body.seoTitleMode === 'custom' ? 'custom' : 'auto', seoDescriptionMode: body.seoDescriptionMode === 'custom' ? 'custom' : 'auto',
         ...(body.seoTitleMode === 'custom' ? { seoTitle: String(body.seoTitle || '') } : {}), ...(body.seoDescriptionMode === 'custom' ? { seoDescription: String(body.seoDescription || '') } : {}),
-        featuredImage: mediaIDs[0] ? Number(mediaIDs[0]) : null, gallery: mediaIDs.map(Number), variants: mergeProductVariants(oldVariants, storedVariants),
+        featuredImage: mediaIDs[0] ? Number(mediaIDs[0]) : null, gallery: mediaIDs.map(Number), variants: mergeProductVariants(oldVariants, storedVariants, removable),
         status: action === 'publish' ? 'published' : original.status,
       },
       overrideAccess: false, user,

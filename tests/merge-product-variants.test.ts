@@ -15,3 +15,13 @@ test('restores selected variants by combination and disables removed variants wi
     { id: 'existing-2', sku: '1001-02-01-03', length: 'short', shape: 'square', size: 'm', stock: 7, enabled: false },
   ])
 })
+
+test('unreferenced zero-stock variants selected for cleanup are removed instead of kept disabled', () => {
+  const result = mergeProductVariants([
+    { id: 'keep-me', sku: 'A', length: 'short', shape: 'oval', size: 's', stock: 0, enabled: true },
+    { id: 'drop-me', sku: 'B', length: 'short', shape: 'oval', size: 'm', stock: 0, enabled: true },
+  ], [
+    { length: 'short', shape: 'oval', size: 's', stock: 0, enabled: true },
+  ], new Set(['drop-me']))
+  assert.deepEqual(result.map((variant: any) => `${variant.id}:${variant.enabled}`), ['keep-me:true'])
+})

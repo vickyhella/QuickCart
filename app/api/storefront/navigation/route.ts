@@ -5,6 +5,7 @@ import { STOREFRONT_CACHE_SECONDS, STOREFRONT_NAVIGATION_TAG } from '@/lib/store
 import categoryImages from '@/config/category-images.json'
 import contentSources from '@/config/content-sources.json'
 import { defaultProductDimensionOptions } from '@/lib/product-dimensions'
+import { filterOptionsWithProducts, usedDimensionValues } from '@/lib/storefront-dimensions'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,15 +54,24 @@ const getNavigationData = unstable_cache(async () => {
     }
     return options
   }
-  const shapes = includeProductValues(withImages('shapes', dimensions.shapes || []), 'shape')
-    // To restore a temporarily hidden shape, remove it from config/category-images.json's hiddenShapes list.
+  // 配置里可能还没保存新甲型（例如 coffin）；默认值优先补齐，避免导航缺少选项。
+  const configuredShapes = [...(dimensions.shapes || [])]
+  for (const option of defaultProductDimensionOptions.shapes) {
+    if (!configuredShapes.some((item: any) => String(item?.value) === option.value)) configuredShapes.push({ value: option.value, label: option.label })
+  }
+  const usedShapes = usedDimensionValues(products.docs as any[], 'shape')
+  const usedLengths = usedDimensionValues(products.docs as any[], 'length')
+  const shapes = includeProductValues(withImages('shapes', configuredShapes), 'shape')
+    // 隐藏某个甲型时，把它加入 config/category-images.json 的 hiddenShapes；空分类会自动隐藏。
     .filter((option) => contentSources.categoryImages === 'admin' || !(categoryImages.hiddenShapes as readonly string[]).includes(String(option.value)))
+    // 没有在售商品的分类不显示，避免点进去是空列表。
+    .filter((option) => usedShapes.has(String(option.value)))
   return {
-    lengths: includeProductValues(withImages('lengths', dimensions.lengths || []), 'length'),
+    lengths: filterOptionsWithProducts(includeProductValues(withImages('lengths', dimensions.lengths || []), 'length'), usedLengths),
     shapes,
     pages,
   }
-}, [`storefront-navigation-v5-${contentSources.categoryImages}`], { revalidate: STOREFRONT_CACHE_SECONDS, tags: [STOREFRONT_NAVIGATION_TAG] })
+}, [`storefront-navigation-v6-${contentSources.categoryImages}`], { revalidate: STOREFRONT_CACHE_SECONDS, tags: [STOREFRONT_NAVIGATION_TAG] })
 
 export async function GET() {
   let data

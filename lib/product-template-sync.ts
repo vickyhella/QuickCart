@@ -3,7 +3,7 @@ import { DEFAULT_STUDIO_DESCRIPTION_TEMPLATE, renderStudioDescription } from './
 const DEFAULT_SEO_TITLE_TEMPLATE = '{brand} {productType} {productName} {availableLengthShapeCombinations}'
 const DEFAULT_SEO_DESCRIPTION_TEMPLATE = '{productName} press-on nails by {brand}.'
 const lengthOrder = ['x-short', 'short', 'medium', 'long', 'x-long']
-const shapeOrder = ['square', 'oval', 'almond', 'round']
+const shapeOrder = ['square', 'coffin', 'oval', 'almond', 'round']
 
 function summarize(values: unknown[], order: string[]) {
   const unique = [...new Set(values.map((value) => String(value || '').trim()).filter(Boolean))]

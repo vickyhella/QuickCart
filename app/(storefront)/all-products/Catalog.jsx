@@ -9,6 +9,8 @@ import { getPriceDetails } from '@/lib/product-pricing'
 import { getProductColor, matchesProductColor } from '@/lib/product-color'
 import { isStorefrontNew } from '@/lib/product-newness'
 import { storefrontCollections } from '@/lib/storefront-collections'
+import { defaultProductDimensionOptions } from '@/lib/product-dimensions'
+import { usedDimensionValues } from '@/lib/storefront-dimensions'
 import CatalogFilters from './CatalogFilters'
 
 export const catalogFilters = ['length', 'shape', 'color', 'sale', 'isNew']
@@ -31,6 +33,10 @@ export default async function Catalog({ path, query, collection }) {
   const total = Math.max(1, Math.ceil(visible.length / pageSize))
   if (page > total) notFound()
   const colors = [...new Set(products.map(getProductColor).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+  const usedShapes = usedDimensionValues(products, 'shape')
+  const usedLengths = usedDimensionValues(products, 'length')
+  const shapeOptions = defaultProductDimensionOptions.shapes.map((option) => option.value).filter((value) => usedShapes.has(value))
+  const lengthOptions = defaultProductDimensionOptions.lengths.map((option) => option.value).filter((value) => usedLengths.has(value))
   const pageUrl = (number) => {
     const params = new URLSearchParams(collection ? {} : Object.entries(filters).filter(([, value]) => value))
     if (number > 1) params.set('page', String(number))
@@ -45,7 +51,7 @@ export default async function Catalog({ path, query, collection }) {
         <nav aria-label="Shop collections" className="mt-4 flex flex-wrap gap-4">
           {Object.entries(storefrontCollections).map(([slug, info]) => <Link key={slug} href={`/collections/${slug}/`} className="underline">{info.title}</Link>)}
         </nav>
-        <CatalogFilters filters={filters} colors={colors} />
+        <CatalogFilters filters={filters} colors={colors} shapes={shapeOptions} lengths={lengthOptions} />
       </>}
       {visible.length ? <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-7 mt-9">
         {visible.slice((page - 1) * pageSize, page * pageSize).map((product) =>

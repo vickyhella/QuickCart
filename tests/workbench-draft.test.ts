@@ -19,7 +19,8 @@ test('rejects invalid prices, duplicated dimensions, and invented stock', () => 
   assert.throws(() => workbenchDraftFields({ ...form, price: '59.9' }), /美元售价/)
   assert.throws(() => workbenchDraftFields({ ...form, variants: [size, { ...size, stock: 1 }] }), /只能提交一条/)
   assert.throws(() => workbenchDraftFields({ ...form, variants: [{ ...size, stock: -1 }] }), /可售量/)
-  assert.throws(() => workbenchDraftFields({ ...form, variants: [{ ...size, shape: 'coffin' }] }), /甲型/)
+  assert.equal(workbenchDraftFields({ ...form, variants: [{ ...size, shape: 'coffin' }] }).variants[0].shape, 'coffin')
+  assert.throws(() => workbenchDraftFields({ ...form, variants: [{ ...size, shape: 'stiletto' }] }), /甲型/)
 })
 
 test('respects the selected storefront category and size-only mystery box rules', () => {

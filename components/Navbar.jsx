@@ -11,7 +11,7 @@ const CatalogNavigation = ({ pathname, products, storefrontNavigation, storefron
     const searchParams = useSearchParams();
     const currentPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '');
     const lengthOrder = ["x-short", "short", "medium", "long", "x-long"];
-    const shapeOrder = ["square", "oval", "almond", "round"];
+    const shapeOrder = ["square", "coffin", "oval", "almond", "round"];
     const options = (configured, values, order) => configured.length ? configured.map((item) => item.value) : [...new Set([...order, ...values])].filter(Boolean).sort((a, b) => (order.indexOf(a) < 0 ? 100 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 100 : order.indexOf(b)) || a.localeCompare(b));
     const lengths = options(storefrontNavigation.lengths, products.flatMap((product) => [String(product.length || "").split(",").map((item) => item.trim()), ...(product.variants || []).map((variant) => variant.length)].flat()), lengthOrder);
     const shapes = options(storefrontNavigation.shapes, products.flatMap((product) => [String(product.shape || "").split(",").map((item) => item.trim()), ...(product.variants || []).map((variant) => variant.shape)].flat()), shapeOrder);

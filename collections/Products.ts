@@ -19,6 +19,7 @@ const shapeCodeMap: Record<string, string> = {
   oval: '02',
   almond: '03',
   round: '04',
+  coffin: '05',
 }
 const sizeCodeMap: Record<string, string> = {
   xs: '01',
@@ -56,7 +57,7 @@ function slugify(value: string) {
 }
 
 const lengthOrder = ['x-short', 'short', 'medium', 'long', 'x-long']
-const shapeOrder = ['square', 'oval', 'almond', 'round']
+const shapeOrder = ['square', 'coffin', 'oval', 'almond', 'round']
 
 function summarizeDimension(values: unknown[], order: string[]) {
   const unique = [...new Set(values.map((value) => String(value || '').trim()).filter(Boolean))]

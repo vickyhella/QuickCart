@@ -57,3 +57,7 @@ test('renders description templates and removes rows with unavailable dimensions
     productName: 'Summer', availableSizes: '', shape: 'Square, Almond',
   }), '**Summer**\n\nShapes: Square, Almond')
 })
+
+test('coffin is available alongside the other storefront shapes', () => {
+  assert.ok(defaultProductDimensionOptions.shapes.some((option) => option.value === 'coffin'))
+})

@@ -40,7 +40,7 @@ const columns: Array<{ key: keyof Variant; label: string }> = [
 ]
 
 const presets = {
-  shape: ['square', 'oval', 'almond', 'round'],
+  shape: ['square', 'coffin', 'oval', 'almond', 'round'],
   length: ['x-short', 'short', 'medium', 'long', 'x-long'],
   size: ['xs', 's', 'm', 'l'],
 }

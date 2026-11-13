@@ -118,7 +118,7 @@ export async function POST(request: Request) {
   const combinations = Array.isArray(body.combinations) ? body.combinations as { length?: string; shape?: string }[] : []
   const sizes = Array.isArray(body.sizes) ? [...new Set(body.sizes.map(String))] : []
   const allowedLengths = ['x-short', 'short', 'medium', 'long', 'x-long']
-  const allowedShapes = ['square', 'oval', 'almond', 'round']
+  const allowedShapes = ['square', 'coffin', 'oval', 'almond', 'round']
   const allowedSizes = ['xs', 's', 'm', 'l']
   const variants = Array.isArray(body.variants) ? body.variants as Record<string, unknown>[] : []
   const productDimensions: any = await payload.findGlobal({ slug: 'product-dimensions', overrideAccess: false, user }).catch(() => null)

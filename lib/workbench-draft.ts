@@ -1,6 +1,6 @@
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const lengths = ['x-short', 'short', 'medium', 'long', 'x-long']
-const shapes = ['square', 'oval', 'almond', 'round']
+const shapes = ['square', 'coffin', 'oval', 'almond', 'round']
 const sizes = ['xs', 's', 'm', 'l']
 const categories = ['press-on-nails', 'nail-care', 'accessories', 'mystery-box'] as const
 

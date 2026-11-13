@@ -13,7 +13,7 @@ const error = (message: string, status = 400) => Response.json({ error: message 
 const relationID = (value: any) => String(value && typeof value === 'object' ? value.id : value ?? '')
 const mediaQueryID = (id: string) => /^\d+$/.test(id) ? Number(id) : id
 const lengths = ['x-short', 'short', 'medium', 'long', 'x-long']
-const shapes = ['square', 'oval', 'almond', 'round']
+const shapes = ['square', 'coffin', 'oval', 'almond', 'round']
 const sizesAllowed = ['xs', 's', 'm', 'l']
 
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {

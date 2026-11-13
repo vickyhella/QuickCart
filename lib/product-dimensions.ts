@@ -13,6 +13,7 @@ export const defaultProductDimensionOptions = {
     { value: 'oval', label: 'Oval' },
     { value: 'almond', label: 'Almond' },
     { value: 'round', label: 'Round' },
+    { value: 'coffin', label: 'Coffin' },
   ],
 } as const
 

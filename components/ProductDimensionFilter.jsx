@@ -11,7 +11,7 @@ import { productDimensionValues, productMatchesDimension } from '@/lib/product-d
 
 const defaults = {
   length: ['x-short', 'short', 'medium', 'long', 'x-long'],
-  shape: ['square', 'oval', 'almond', 'round'],
+  shape: ['square', 'coffin', 'oval', 'almond', 'round'],
 }
 
 export default function ProductDimensionFilter({ dimension }) {

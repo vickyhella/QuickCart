@@ -28,6 +28,10 @@ function normalizeOptions(value: unknown, fallback: Option[] = [], valueType: Di
   })
 }
 
+function mergeDefaultOptions(stored: Option[], defaults: readonly { value: string | number; label: string }[]): Option[] {
+  const seen = new Set(stored.map((option) => String(option.value)))
+  return [...stored, ...defaults.filter((option) => !seen.has(String(option.value))).map(({ value, label }) => ({ value: String(value), label: String(label) }))]
+}
 function normalizeCustomDimensions(value: unknown): Dimension[] {
   const dimensions: Dimension[] = !Array.isArray(value) ? [] : value.flatMap((item) => {
     if (!item || typeof item !== 'object') return []
@@ -68,7 +72,7 @@ async function getSnapshot(payload: Awaited<ReturnType<typeof getPayload>>, user
   const images = categoryImages(stored?.dimensions)
   const dimensions = [
     { ...builtIn[0], options: normalizeOptions(stored?.lengths, builtIn[0].options).map((option) => ({ ...option, ...(images[`lengths:${option.value}`] ? { image: images[`lengths:${option.value}`] } : {}) })) },
-    { ...builtIn[1], options: normalizeOptions(stored?.shapes, builtIn[1].options).map((option) => ({ ...option, ...(images[`shapes:${option.value}`] ? { image: images[`shapes:${option.value}`] } : {}) })) },
+    { ...builtIn[1], options: mergeDefaultOptions(normalizeOptions(stored?.shapes, builtIn[1].options), builtIn[1].options).map((option) => ({ ...option, ...(images[`shapes:${option.value}`] ? { image: images[`shapes:${option.value}`] } : {}) })) },
     ...normalizeCustomDimensions(stored?.dimensions),
   ]
   for (const dimension of dimensions) {

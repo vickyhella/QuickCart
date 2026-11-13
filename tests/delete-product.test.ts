@@ -44,3 +44,19 @@ for (const reference of ['id', 'url', 'unrelated'] as const) {
     assert.deepEqual(deleted, reference === 'unrelated' ? ['products', 'media', 'media-originals'] : ['products'])
   })
 }
+
+test('repeated product deletion reports success when the product is already gone', async () => {
+  let deleted = 0
+  const payload = {
+    findByID: async () => {
+      throw new Error('Not Found')
+    },
+    find: async () => ({ docs: [], totalDocs: 0 }),
+    delete: async () => {
+      deleted++
+    },
+  }
+  const result: any = await deleteProduct(payload as any, '1', false)
+  assert.equal(result.alreadyDeleted, true)
+  assert.equal(deleted, 0)
+})

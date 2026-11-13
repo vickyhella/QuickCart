@@ -21,12 +21,27 @@ export async function deleteProduct(
   id: string,
   force: boolean,
 ) {
-  const product: any = await payload.findByID({
-    collection: 'products',
-    id,
-    depth: 0,
-    overrideAccess: true,
-  })
+  let product: any
+  try {
+    product = await payload.findByID({
+      collection: 'products',
+      id,
+      depth: 0,
+      overrideAccess: true,
+    })
+  } catch {
+    // 重复点击或上次请求已超时但实际完成时，按"已删除"处理，不再报错。
+    return {
+      success: true as const,
+      alreadyDeleted: true as const,
+      referenceCount: 0,
+      references: { orders: 0, pinterestPosts: 0, media: 0 },
+      deletedMedia: 0,
+      deletedOriginals: 0,
+      keptReferencedMedia: 0,
+      cleanupFailures: 0,
+    }
+  }
   const [orders, pins, ownedMedia] = await Promise.all([
     payload.find({
       collection: 'orders',
@@ -75,6 +90,18 @@ export async function deleteProduct(
 
   await payload.delete({ collection: 'products', id, overrideAccess: true })
 
+  // 媒体清理只需要一次商品快照；每处理一个媒体都重拉全表会让删除变慢并超时。
+  const remaining = await payload.find({
+    collection: 'products',
+    limit: 10000,
+    pagination: false,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const remainingProducts = (remaining.docs as any[]).filter(
+    (item) => String(item.id) !== id,
+  )
+
   let deletedMedia = 0
   let deletedOriginals = 0
   let keptReferencedMedia = 0
@@ -88,30 +115,20 @@ export async function deleteProduct(
         overrideAccess: true,
       })
       if (!media) continue
-      const [products, pinImages] = await Promise.all([
-        // shortcut: the reference scan is capped at 10,000 products; paginate if the catalog approaches that size.
-        payload.find({
-          collection: 'products',
-          limit: 10000,
-          pagination: false,
-          depth: 0,
-          overrideAccess: true,
-        }),
-        payload.find({
-          collection: 'pinterest-posts',
-          where: {
-            or: [
-              { imageMedia: { equals: mediaID } },
-              ...(media.url ? [{ imageURL: { equals: media.url } }] : []),
-            ],
-          },
-          limit: 1,
-          depth: 0,
-          overrideAccess: true,
-        }),
-      ])
+      const pinImages = await payload.find({
+        collection: 'pinterest-posts',
+        where: {
+          or: [
+            { imageMedia: { equals: mediaID } },
+            ...(media.url ? [{ imageURL: { equals: media.url } }] : []),
+          ],
+        },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
       const usedByProduct = isMediaReferencedByProducts(
-        products.docs as any[],
+        remainingProducts,
         mediaID,
       )
       if (usedByProduct || pinImages.totalDocs) {

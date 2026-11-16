@@ -180,6 +180,8 @@ Media → Image names & metadata 使用与 SEO 相同的编辑 / 预览布局；
 
 ## Pinterest 定时发布
 
+当前状态：Pinterest 尚未接入，定时发布已停用。原 `netlify/functions/pinterest-publish.ts` 已移除，部署后不会再有每天 09:00 UTC 的定时调用，也不再产生对应的 Functions 计算用量；`/api/cron/pinterest-publish` 接口保留，恢复时从 Git 历史取回该文件并重新部署即可。`vercel.json` 的 cron 只对 Vercel 生效、在 Netlify 上从不执行，已一并删除；`/api/cron/cleanup-studio-media` 保留，需要时带 `CRON_SECRET` 手动调用。
+
 在 QuickCart 的 Netlify Production 中配置 Functions 环境变量 `PINTEREST_ACCESS_TOKEN`、`PINTEREST_BOARD_ID` 和 `CRON_SECRET` 后重新部署。令牌和密钥标记为 Secret，已有的 `CRON_SECRET` 可继续使用。公开发布需要 Pinterest Standard access。
 
 在 Marketing Studio 的 Pinterest publishing 中选择已上架且有公开主图的商品并设定时间。`netlify/functions/pinterest-publish.ts` 每天北京时间 17:00 调用发布接口，按到期顺序每次最多处理 5 条。单条请求最多等待 5 秒，批次预留写入状态的时间，未开始的任务留待下次执行。请求超时时先检查 Pinterest 是否已生成 Pin，再决定是否手动重试。请在 Pinterest Posts 查看发布状态、Pin ID 或失败原因。Netlify 的预览部署不会自动运行此定时任务。

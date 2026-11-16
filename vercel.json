@@ -1,8 +1,0 @@
-{
-  "crons": [
-    {
-      "path": "/api/cron/cleanup-studio-media",
-      "schedule": "0 10 * * *"
-    }
-  ]
-}

@@ -12,10 +12,26 @@ import { STOREFRONT_CACHE_SECONDS, STOREFRONT_PAGES_TAG } from '@/lib/storefront
 
 // 内容页按 ISR 缓存；未命中的 slug 只在首次访问时渲染一次，随后缓存结果。
 // 返回空数组让 Next 在运行时按需生成，新建页面无需重新部署即可访问。
-export const revalidate = 900
+export const revalidate = 3600
 
+// 内容很少变更：构建时预渲染已发布的 Pages 页面，未知路径按需生成一次后缓存。
+// 构建期数据库不可用时退回按需渲染，不阻塞部署。
 export async function generateStaticParams() {
-  return []
+  try {
+    const payload = await getPayload({ config })
+    const pages = await payload.find({
+      collection: 'pages',
+      where: { status: { equals: 'published' } },
+      limit: 200,
+      depth: 0,
+      select: { slug: true },
+      overrideAccess: true,
+    })
+    return pages.docs.map((page) => ({ slug: page.slug })).filter((params) => params.slug)
+  } catch (error) {
+    console.warn('Page prerender skipped; pages will render on demand.', error)
+    return []
+  }
 }
 
 const findPage = cache(unstable_cache(async (slug) => {

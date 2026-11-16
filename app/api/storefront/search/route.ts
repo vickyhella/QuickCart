@@ -13,5 +13,5 @@ export async function GET(request: Request) {
   return Response.json({
     docs: products.slice((page - 1) * 24, page * 24).map(toStorefrontSummary), totalDocs: products.length, totalPages, page,
     hasPrevPage: page > 1, hasNextPage: page < totalPages, prevPage: page > 1 ? page - 1 : null, nextPage: page < totalPages ? page + 1 : null,
-  }, { headers: { 'Cache-Control': 'no-store' } })
+  }, { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=300, stale-while-revalidate=86400' } })
 }

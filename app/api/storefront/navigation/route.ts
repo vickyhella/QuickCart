@@ -88,6 +88,6 @@ export async function GET() {
     data = { lengths: options('lengths'), shapes: options('shapes'), pages: [] }
   }
   return Response.json(data, {
-    headers: { 'Cache-Control': 'private, max-age=30, must-revalidate' },
+    headers: { 'Cache-Control': 'public, max-age=60, s-maxage=900, stale-while-revalidate=86400' },
   })
 }

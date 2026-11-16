@@ -12,6 +12,13 @@ const mediaImageBases = [...new Set([
 });
 
 const nextConfig = {
+    // 目录页需要读取分页/筛选查询参数，无法静态化；让 CDN 缓存重复请求。
+    async headers() {
+        return ['/all-products', '/all-products/', '/collections/:path*'].map((source) => ({
+            source,
+            headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400' }],
+        }));
+    },
     env: { NEXT_PUBLIC_MEDIA_IMAGE_BASES: JSON.stringify(mediaImageBases) },
     trailingSlash: true,
     outputFileTracingIncludes: { '/*': ['./content/pages/*.md'] },

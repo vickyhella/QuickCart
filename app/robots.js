@@ -1,5 +1,27 @@
 import { storefrontOrigin } from '@/lib/storefront-seo'
 
+// 训练类与高频抓取类爬虫对成交没有帮助，却会持续消耗渲染与函数额度。
+// 需要恢复某个爬虫时，从下面列表移除对应 userAgent 即可。
+const heavyCrawlers = [
+  'GPTBot',
+  'ClaudeBot',
+  'anthropic-ai',
+  'CCBot',
+  'Bytespider',
+  'Amazonbot',
+  'meta-externalagent',
+  'Diffbot',
+  'ImagesiftBot',
+  'cohere-ai',
+  'Applebot-Extended',
+]
+
 export default function robots() {
-  return { rules: { userAgent: '*', allow: '/', disallow: '/admin/' }, sitemap: `${storefrontOrigin}/sitemap.xml` }
+  return {
+    rules: [
+      { userAgent: '*', allow: '/', disallow: ['/admin/', '/studio/', '/api/'] },
+      ...heavyCrawlers.map((userAgent) => ({ userAgent, disallow: '/' })),
+    ],
+    sitemap: `${storefrontOrigin}/sitemap.xml`,
+  }
 }

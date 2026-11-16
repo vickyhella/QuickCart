@@ -200,10 +200,16 @@ Media → Image names & metadata 使用与 SEO 相同的编辑 / 预览布局；
 
 ## 缓存与 Netlify 用量
 
-- 首页 `/`、商品页 `/product/[id]`、CMS 内容页 `/[slug]` 使用 ISR（`revalidate = 900`）：首次请求生成后由 Netlify 缓存，爬虫和回访不再重复启动 Payload。动态段通过空的 `generateStaticParams` 在运行时按需生成，构建不会遍历整个商品目录。
-- `/sitemap.xml` 按 15 分钟缓存（受 `STOREFRONT_CACHE_SECONDS` 下限约束）。`/all-products`、`/collections/[collection]` 需要读取分页与筛选参数，仍按请求渲染。
-- `next.config.mjs` 的 `images` 限定 WebP、`minimumCacheTTL` 7 天并收紧 `deviceSizes` / `imageSizes`，减少 `/_next/image` 的重复生成和编码耗时。
-- 首页在构建时预渲染，Netlify 构建环境需可用的 `DATABASE_URL` 与 `PAYLOAD_SECRET`；若构建期数据库不可达，部署会失败而不是静默降级。
+按“内容很少变更”的前提设计，目标是让重复访问尽量不进入函数：
+
+- 首页 `/`、商品页 `/product/[id]`、CMS 内容页 `/[slug]` 使用 ISR（`revalidate = 3600`）。`generateStaticParams` 在构建时预渲染全部已发布商品和 Pages 页面（默认构建共 179 个静态页），新增内容仍可按需渲染；预渲染名单读取失败时只退回按需渲染，不阻塞部署。
+- Payload 保存后由 `invalidateStorefront` 调用 `revalidateTag` 与 `revalidatePath('/', 'layout')` 立即刷新，内容是“改完即生效”，不依赖 TTL。
+- `/api/storefront/products`、`/navigation`、`/homepage`、`/homepage/settings` 改为公开 CDN 缓存（`s-maxage=900`）；`/api/storefront/search` 为 `s-maxage=300`。这些接口对所有访客返回同一份数据，浏览器端首次加载后由边缘节点承接重复请求。
+- `/all-products`、`/collections/*` 需要读取分页与筛选参数，仍按请求渲染，但通过 `next.config.mjs` 的 `headers()` 设置 `s-maxage=300`，由 CDN 缓存同一 URL 的重复请求。
+- `images` 限定 WebP、`minimumCacheTTL` 7 天并收紧 `deviceSizes` / `imageSizes`；Netlify Image CDN 会接管 `/_next/image`，不计入函数计算。
+- `robots.txt` 禁止训练类与高频抓取类爬虫（GPTBot、ClaudeBot、CCBot、Bytespider 等），需要恢复时从 `app/robots.js` 的 `heavyCrawlers` 移除即可。
+- `netlify.toml` 对 `*.php`、`/wp-*`、`/.env*`、`/.git/*`、`/phpmyadmin*`、`/vendor/*`、`/cgi-bin/*` 在边缘直接返回 404，扫描流量不再进入函数。
+- 构建时会预渲染首页与商品页，Netlify 构建环境需可用的 `DATABASE_URL` 与 `PAYLOAD_SECRET`；数据库不可达会导致部署失败，而不是上线一个空首页。
 
 ### 工作台导入独立站草稿
 Mac 商品工作台可通过 `POST /api/inventory-sync/products/` 将已核对的主档规格和图组照片保存为 QuickCart 草稿。图片沿用 WebP 转换和原图存储；同一主档编号重复提交会返回已创建的商品。继续使用各环境已有的同步令牌，部署 QuickCart 新版后启用，无需数据库迁移。发布通过已有的独立站状态操作单独确认。

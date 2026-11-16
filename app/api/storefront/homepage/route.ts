@@ -49,5 +49,7 @@ async function getHomepageData() {
 }
 
 export async function GET() {
-  return Response.json(await getHomepageData(), { headers: { 'Cache-Control': 'no-store' } })
+  return Response.json(await getHomepageData(), {
+    headers: { 'Cache-Control': 'public, max-age=60, s-maxage=900, stale-while-revalidate=86400' },
+  })
 }

@@ -8,10 +8,18 @@ import ProductDetailClient from './ProductDetailClient'
 
 // 商品页按 ISR 缓存，爬虫和回访命中缓存时不再重复启动 Payload。
 // 返回空数组让 Next 在首次访问时按需生成并缓存，避免构建期遍历整个商品目录。
-export const revalidate = 900
+export const revalidate = 3600
 
+// 内容很少变更：构建时预渲染全部公开商品，部署后爬虫首次访问无需再渲染。
+// 构建期数据库不可用时退回按需渲染，不阻塞部署。
 export async function generateStaticParams() {
-  return []
+  try {
+    const products = await getPublishedCatalog()
+    return products.map((product) => ({ id: product.slug || String(product.id) })).filter((params) => params.id)
+  } catch (error) {
+    console.warn('Product prerender skipped; pages will render on demand.', error)
+    return []
+  }
 }
 
 const findProduct = cache(async (id) => {

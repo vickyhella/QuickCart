@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import SafeImage from '@/components/SafeImage'
 import Link from 'next/link'
 import Navbar from '@/components/Navbar'
@@ -27,6 +27,21 @@ export default function ProductPage({ initialProduct, initialVariant } = {}) {
   const [selectedAttributes, setSelectedAttributes] = useState(initialVariant?.attributes || {})
   const [added, setAdded] = useState(false)
   const variants = (product.variants || []).filter((variant) => variant.enabled !== false)
+
+  // 商品页已改为 ISR，服务端不再读取 ?variant=；由客户端在挂载后按链接参数恢复规格。
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get('variant')
+    if (!requested || String(initialVariant?.id || '') === requested) return
+    const match = variants.find((variant) => String(variant.id) === requested)
+    if (!match) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedLength(match.length || '')
+    setSelectedShape(match.shape || '')
+    setSelectedSize(match.size || 's')
+    setSelectedAttributes(match.attributes || {})
+    // 只在首次挂载时执行，之后由用户交互驱动。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const attributeKeys = productVariantAttributeKeys(variants)
   const selectedVariant = variants.find((variant) => (variant.length || '') === selectedLength && (variant.shape || '') === selectedShape && (variant.size || 's') === selectedSize && attributeKeys.every((key) => String(variant.attributes?.[key] ?? '') === String(selectedAttributes[key] ?? '')))

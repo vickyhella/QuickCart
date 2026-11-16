@@ -5,7 +5,7 @@ import { toStorefrontProduct, toStorefrontSummary } from '@/lib/storefront-produ
 import { storefrontOrigin } from '@/lib/storefront-seo'
 import HomeClient from './HomeClient'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 900
 export const metadata = { alternates: { canonical: storefrontOrigin + '/' } }
 
 export default async function HomePage() {

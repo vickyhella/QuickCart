@@ -19,6 +19,13 @@ const nextConfig = {
     // Keep this Node-only image decoder external to the Next.js server bundle.
     serverExternalPackages: ['heic-convert', 'heic-decode', 'libheif-js'],
     images: {
+        // 源图已是 WebP，跳过 AVIF 编码可显著降低图片函数的 CPU 时间。
+        formats: ['image/webp'],
+        // 默认 60 秒会让爬虫反复触发图片优化函数；延长到 7 天。
+        minimumCacheTTL: 604800,
+        // 收紧可选宽度，减少同一张图需要生成的变体数量。
+        deviceSizes: [640, 828, 1080, 1200, 1920],
+        imageSizes: [64, 96, 128, 256, 384],
         remotePatterns: [
             ...mediaImageBases.map((base) => {
                 const url = new URL(base);

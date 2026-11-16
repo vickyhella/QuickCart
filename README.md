@@ -195,9 +195,15 @@ Media → Image names & metadata 使用与 SEO 相同的编辑 / 预览布局；
 ## 商城 SEO 与 Google 商品 Feed
 
 - `/robots.txt` 声明 `/sitemap.xml`。站点地图包含公开入口和符合索引条件的已发布商品，商品详情默认使用正式域名下的 slug 作为 canonical，并保留后台手工设置。
-- 首页按 X-Short、Short、Medium、Long、X-Long 展示五档长度，卡片进入对应的长度筛选。首页精选、`/all-products/` 和 `/collections/short/`、`/collections/oval/` 在服务端输出商品链接。商品列表每页 24 款，筛选状态保存在 URL。商品详情首屏支持 `?variant=ID`，并输出商品与变体结构化数据。
+- 首页按 X-Short、Short、Medium、Long、X-Long 展示五档长度，卡片进入对应的长度筛选。首页精选、`/all-products/` 和 `/collections/short/`、`/collections/oval/` 在服务端输出商品链接。商品列表每页 24 款，筛选状态保存在 URL。商品详情支持 `?variant=ID` 分享链接：页面本身由 ISR 缓存，规格在浏览器挂载后按参数恢复；同时输出商品与变体结构化数据。
 - `/api/merchant/feed.xml` 统一使用 `https://ginnynana.com` 生成商品落地链接，保留变体参数。部署后在 Search Console 提交站点地图，并在 Merchant Center 重新获取 Feed。无需数据库 migration。验收步骤见 [SEO 上线验收](./docs/storefront-seo.md)。
 
-### 工作台导入独立站草稿
+## 缓存与 Netlify 用量
 
+- 首页 `/`、商品页 `/product/[id]`、CMS 内容页 `/[slug]` 使用 ISR（`revalidate = 900`）：首次请求生成后由 Netlify 缓存，爬虫和回访不再重复启动 Payload。动态段通过空的 `generateStaticParams` 在运行时按需生成，构建不会遍历整个商品目录。
+- `/sitemap.xml` 按 15 分钟缓存（受 `STOREFRONT_CACHE_SECONDS` 下限约束）。`/all-products`、`/collections/[collection]` 需要读取分页与筛选参数，仍按请求渲染。
+- `next.config.mjs` 的 `images` 限定 WebP、`minimumCacheTTL` 7 天并收紧 `deviceSizes` / `imageSizes`，减少 `/_next/image` 的重复生成和编码耗时。
+- 首页在构建时预渲染，Netlify 构建环境需可用的 `DATABASE_URL` 与 `PAYLOAD_SECRET`；若构建期数据库不可达，部署会失败而不是静默降级。
+
+### 工作台导入独立站草稿
 Mac 商品工作台可通过 `POST /api/inventory-sync/products/` 将已核对的主档规格和图组照片保存为 QuickCart 草稿。图片沿用 WebP 转换和原图存储；同一主档编号重复提交会返回已创建的商品。继续使用各环境已有的同步令牌，部署 QuickCart 新版后启用，无需数据库迁移。发布通过已有的独立站状态操作单独确认。

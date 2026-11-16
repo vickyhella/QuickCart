@@ -2,7 +2,8 @@ import { storefrontCollections } from '@/lib/storefront-collections'
 import { getPublishedCatalog } from '@/lib/storefront-catalog'
 import { productCanonical, productUrl, storefrontOrigin } from '@/lib/storefront-seo'
 
-export const dynamic = 'force-dynamic'
+// 站点地图内容变化很慢，按小时缓存，避免每次爬虫抓取都重新查询商品目录。
+export const revalidate = 3600
 
 export default async function sitemap() {
   const products = await getPublishedCatalog()

@@ -6,7 +6,13 @@ import { toStorefrontProduct } from '@/lib/storefront-product'
 import { getPublishedCatalog, getStorefrontMarketingSettings } from '@/lib/storefront-catalog'
 import ProductDetailClient from './ProductDetailClient'
 
-export const dynamic = 'force-dynamic'
+// 商品页按 ISR 缓存，爬虫和回访命中缓存时不再重复启动 Payload。
+// 返回空数组让 Next 在首次访问时按需生成并缓存，避免构建期遍历整个商品目录。
+export const revalidate = 900
+
+export async function generateStaticParams() {
+  return []
+}
 
 const findProduct = cache(async (id) => {
   const products = await getPublishedCatalog()
@@ -86,14 +92,12 @@ function productMarkup(product, description) {
   }
 }
 
-export default async function ProductPage({ params, searchParams }) {
+export default async function ProductPage({ params }) {
   const { id } = await params
   const product = await findProduct(id)
   if (!product) notFound()
-  const { variant } = await searchParams
   const enabled = (product.variants || []).filter((item) => item.enabled !== false)
-  const preferred = enabled.find((item) => String(item.id) === variant)
-    || enabled.find((item) => String(item.size || 's').toLowerCase() === 's')
+  const preferred = enabled.find((item) => String(item.size || 's').toLowerCase() === 's')
     || enabled[0]
   const metadata = await generateMetadata({ params })
   const markup = productMarkup(product, metadata.description)

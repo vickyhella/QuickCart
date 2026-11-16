@@ -10,7 +10,13 @@ import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
 import { STOREFRONT_CACHE_SECONDS, STOREFRONT_PAGES_TAG } from '@/lib/storefront-cache'
 
-export const dynamic = 'force-dynamic'
+// 内容页按 ISR 缓存；未命中的 slug 只在首次访问时渲染一次，随后缓存结果。
+// 返回空数组让 Next 在运行时按需生成，新建页面无需重新部署即可访问。
+export const revalidate = 900
+
+export async function generateStaticParams() {
+  return []
+}
 
 const findPage = cache(unstable_cache(async (slug) => {
   const payload = await getPayload({ config })

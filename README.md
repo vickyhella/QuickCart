@@ -12,7 +12,7 @@
 4. 启动：`npm run dev`
 5. 打开网站 `http://localhost:3000`，后台为 `http://localhost:3000/admin`。Product Studio 在 `/admin/collections/products/studio`。
 
-不要把密钥提交到 Git。开发环境变量放在被忽略的 `.env.development.local`；Preview 使用 `*_PREVIEW` 变量，Production 使用无后缀变量。Netlify `dev` 分支只在 Branch deploys context 设置 `QUICKCART_ENVIRONMENT=preview` 和独立 Preview 配置。必需变量、用途及 Secret 勾选建议见 [.env.example](./.env.example)；不要用 `netlify env:import` 导入模板。Netlify 只在提交仅改动 `README.md`、`AGENTS.md`、`docs/`、`.env.example` 或 `.env.netlify-dev.example` 时跳过构建；应用、依赖及部署配置改动仍会构建，见 [netlify.toml](./netlify.toml)。环境选择逻辑见 [环境配置实现](./lib/environment-config.ts)。
+不要把密钥提交到 Git。开发环境变量放在被忽略的 `.env.development.local`；Preview 使用 `*_PREVIEW` 变量，Production 使用无后缀变量。Netlify 现在只部署 `main`（Branch deploys 仅 production、Deploy Previews 关闭），避免预览地址消耗请求与函数额度；需要临时预览时按 [Netlify 部署与预览环境](./docs/netlify-previews.md) 操作。必需变量、用途及 Secret 勾选建议见 [.env.example](./.env.example)；不要用 `netlify env:import` 导入模板。Netlify 只在提交仅改动 `README.md`、`AGENTS.md`、`docs/`、`.env.example` 或 `.env.netlify-dev.example` 时跳过构建；应用、依赖及部署配置改动仍会构建，见 [netlify.toml](./netlify.toml)。环境选择逻辑见 [环境配置实现](./lib/environment-config.ts)。
 
 ## 常用命令
 
@@ -184,7 +184,7 @@ Media → Image names & metadata 使用与 SEO 相同的编辑 / 预览布局；
 
 在 QuickCart 的 Netlify Production 中配置 Functions 环境变量 `PINTEREST_ACCESS_TOKEN`、`PINTEREST_BOARD_ID` 和 `CRON_SECRET` 后重新部署。令牌和密钥标记为 Secret，已有的 `CRON_SECRET` 可继续使用。公开发布需要 Pinterest Standard access。
 
-在 Marketing Studio 的 Pinterest publishing 中选择已上架且有公开主图的商品并设定时间。`netlify/functions/pinterest-publish.ts` 每天北京时间 17:00 调用发布接口，按到期顺序每次最多处理 5 条。单条请求最多等待 5 秒，批次预留写入状态的时间，未开始的任务留待下次执行。请求超时时先检查 Pinterest 是否已生成 Pin，再决定是否手动重试。请在 Pinterest Posts 查看发布状态、Pin ID 或失败原因。Netlify 的预览部署不会自动运行此定时任务。
+在 Marketing Studio 的 Pinterest publishing 中选择已上架且有公开主图的商品并设定时间。`netlify/functions/pinterest-publish.ts` 每天北京时间 17:00 调用发布接口，按到期顺序每次最多处理 5 条。单条请求最多等待 5 秒，批次预留写入状态的时间，未开始的任务留待下次执行。请求超时时先检查 Pinterest 是否已生成 Pin，再决定是否手动重试。请在 Pinterest Posts 查看发布状态、Pin ID 或失败原因。预览部署已关闭，该定时任务只在 Production 运行。
 
 当前发布接口使用固定的 Access Token，过期前需更新 Netlify 中的值并重新部署。
 

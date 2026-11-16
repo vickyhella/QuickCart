@@ -1,6 +1,6 @@
 # 数据库迁移与环境隔离
 
-dev 分支部署使用 Preview Neon / R2；main 部署使用 Production Neon / R2。migration 只修改对应数据库，不复制业务数据、不操作 R2。客户与历史订单不导入 dev。
+dev 分支部署使用 Preview Neon / R2；main 部署使用 Production Neon / R2。migration 只修改对应数据库，不复制业务数据、不操作 R2。客户与历史订单不导入 dev。预览环境已不在 Netlify 自动部署，Preview 操作改在本地执行，见 [Netlify 部署与预览环境](./netlify-previews.md)。
 
 ## 日常流程
 

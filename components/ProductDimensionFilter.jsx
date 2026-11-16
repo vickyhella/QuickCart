@@ -15,7 +15,13 @@ const defaults = {
 }
 
 export default function ProductDimensionFilter({ dimension }) {
-  const { products, storefrontNavigation } = useAppContext()
+  const { products, storefrontNavigation, ensureProducts } = useAppContext()
+  // 尺寸/形状筛选需要完整目录，其他页面则不必下载。
+  useEffect(() => {
+    ensureProducts()
+    // 只在页面挂载时触发一次。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const [selected, setSelected] = useState('')
   const label = dimension === 'length' ? 'Length' : 'Shape'
   const configured = dimension === 'length' ? storefrontNavigation.lengths : storefrontNavigation.shapes

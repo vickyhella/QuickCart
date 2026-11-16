@@ -107,8 +107,8 @@ export default function ProductPage({ initialProduct, initialVariant } = {}) {
             </details>
             <p className="mt-4 text-sm leading-6 text-[#6e5c55]">Estimated delivery: {shippingEstimate}. Free shipping on orders over {currency || '$'}{Number(shippingSettings.freeShippingThreshold).toFixed(2)} after discounts. <Link href="/shipping-policy/" className="underline underline-offset-2">Shipping details</Link></p>
             <div className="flex flex-col sm:flex-row gap-3 mt-6 w-full">
-              <button disabled={(variants.length > 0 && !selectedVariant) || selectedOutOfStock} onClick={() => { addToCart(product._id, selectedVariant); setAdded(true); window.setTimeout(() => setAdded(false), 1800) }} className="ui-button ui-button--secondary w-full sm:flex-1">{selectedOutOfStock ? 'Out of stock' : added ? 'Added to cart ✓' : 'Add to cart'}</button>
-              <button disabled={(variants.length > 0 && !selectedVariant) || selectedOutOfStock} onClick={() => { addToCart(product._id, selectedVariant); router.push('/checkout') }} className="ui-button ui-button--primary w-full sm:flex-1">Buy now</button>
+              <button disabled={(variants.length > 0 && !selectedVariant) || selectedOutOfStock} onClick={() => { addToCart(product._id, selectedVariant, product.name); setAdded(true); window.setTimeout(() => setAdded(false), 1800) }} className="ui-button ui-button--secondary w-full sm:flex-1">{selectedOutOfStock ? 'Out of stock' : added ? 'Added to cart ✓' : 'Add to cart'}</button>
+              <button disabled={(variants.length > 0 && !selectedVariant) || selectedOutOfStock} onClick={() => { addToCart(product._id, selectedVariant, product.name); router.push('/checkout') }} className="ui-button ui-button--primary w-full sm:flex-1">Buy now</button>
             </div>
             {variants.length > 0 && <p className="mt-2 text-xs text-[#786963]" role="status">{selectedVariant ? `Selected size: ${String(selectedVariant.size || 's').toUpperCase()}. Check your measurements before ordering.` : 'Choose your size before adding this set to your bag.'}</p>}
             <PaymentMethods className="mt-3" />

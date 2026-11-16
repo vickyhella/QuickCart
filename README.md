@@ -203,8 +203,11 @@ Media → Image names & metadata 使用与 SEO 相同的编辑 / 预览布局；
 按“内容很少变更”的前提设计，目标是让重复访问尽量不进入函数：
 
 - 首页 `/`、商品页 `/product/[id]`、CMS 内容页 `/[slug]` 使用 ISR（`revalidate = 3600`）。`generateStaticParams` 在构建时预渲染全部已发布商品和 Pages 页面（默认构建共 179 个静态页），新增内容仍可按需渲染；预渲染名单读取失败时只退回按需渲染，不阻塞部署。
-- Payload 保存后由 `invalidateStorefront` 调用 `revalidateTag` 与 `revalidatePath('/', 'layout')` 立即刷新，内容是“改完即生效”，不依赖 TTL。
-- `/api/storefront/products`、`/navigation`、`/homepage`、`/homepage/settings` 改为公开 CDN 缓存（`s-maxage=900`）；`/api/storefront/search` 为 `s-maxage=300`。这些接口对所有访客返回同一份数据，浏览器端首次加载后由边缘节点承接重复请求。
+- Payload 保存后由 `invalidateStorefront` 调用 `revalidateTag` 与 `revalidatePath` 立即刷新，内容是“改完即生效”，不依赖 TTL。
+- 客户端商品目录改为按需下载：变体压成 `[id, price, compareAtPrice, length, shape]` 元组，再由 `toStorefrontProduct` 还原，体积从 313 KB 降到 125 KB；只有购物车有内容、加入购物车或访问 `/by-length`、`/by-shape` 时才请求。
+- Payload 保存后只失效公开页面（`/`、`/all-products/`、`/sitemap.xml` 与商品、分类、内容页路由），不再清空整棵路由树，避免后台保存引发全站重渲染。
+- `/api/storefront/products`、`/navigation`、`/homepage`、`/homepage/settings` 使用公开 CDN 缓存（`s-maxage=900`），`/api/storefront/search` 为 `s-maxage=300`；这些接口对所有访客返回同一份数据。
+- 除 `*.php` 等根路径规则外，`/api/wp-*`、`/api/.env*`、`/api/vendor/*`、`/api/backup*` 等探测也在边缘返回 404，不进入 Payload REST。
 - `/all-products`、`/collections/*` 需要读取分页与筛选参数，仍按请求渲染，但通过 `next.config.mjs` 的 `headers()` 设置 `s-maxage=300`，由 CDN 缓存同一 URL 的重复请求。
 - `images` 限定 WebP、`minimumCacheTTL` 7 天并收紧 `deviceSizes` / `imageSizes`；Netlify Image CDN 会接管 `/_next/image`，不计入函数计算。
 - `robots.txt` 禁止训练类与高频抓取类爬虫（GPTBot、ClaudeBot、CCBot、Bytespider 等），需要恢复时从 `app/robots.js` 的 `heavyCrawlers` 移除即可。

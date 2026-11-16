@@ -1,7 +1,7 @@
 'use client'
 import { fetchStorefrontJSON } from '@/lib/storefront-request'
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import { getPriceDetails } from '@/lib/product-pricing'
 import { toStorefrontProduct } from '@/lib/storefront-product'
@@ -31,7 +31,7 @@ export const AppContextProvider = (props) => {
     const shippingEstimate = `estimated ${handling.minimum + transit.minimum}–${handling.maximum + transit.maximum} business days including preparation`
     const [storefrontNavigation, setStorefrontNavigation] = useState({ lengths: [], shapes: [], pages: [] })
     const [storefrontNavigationStatus, setStorefrontNavigationStatus] = useState('loading')
-    const [productsStatus, setProductsStatus] = useState('loading')
+    const [productsStatus, setProductsStatus] = useState('idle')
     const [cartItems, setCartItems] = useState({})
     const [cartLoaded, setCartLoaded] = useState(false)
 
@@ -60,6 +60,14 @@ export const AppContextProvider = (props) => {
         window.localStorage.setItem('ginnynana-cart', JSON.stringify(cartItems))
     }, [cartItems, cartLoaded])
 
+    const productsRequested = useRef(false)
+    // 商品目录体积大，只在需要时下载：购物车有内容或筛选页访问时。
+    const ensureProducts = () => {
+        if (productsRequested.current) return
+        productsRequested.current = true
+        fetchProductData(false)
+    }
+
     const fetchProductData = async (refresh = true) => {
         setProductsStatus('loading')
         try {
@@ -73,7 +81,8 @@ export const AppContextProvider = (props) => {
         }
     }
 
-    const addToCart = async (itemId, variant) => {
+    const addToCart = async (itemId, variant, name) => {
+        ensureProducts()
         const line = {
             productId: String(itemId),
             variantId: variant?.id ? String(variant.id) : '',
@@ -90,7 +99,7 @@ export const AppContextProvider = (props) => {
                 quantity: Math.max(0, Math.floor(Number(current[lineKey]?.quantity) || 0)) + 1,
             },
         }))
-    const productName = products.find((product) => product._id === line.productId)?.name || 'Product'
+    const productName = name || products.find((product) => product._id === line.productId)?.name || 'Product'
     toast.custom((toastState) => (
         <div style={{ width: 'min(360px, calc(100vw - 32px))', display: 'flex', alignItems: 'center', gap: 14, padding: '15px 16px', borderRadius: 16, background: '#fffdfa', color: '#302522', border: '1px solid #eadfdb', boxShadow: '0 18px 50px rgba(48,27,38,.18)', opacity: toastState.visible ? 1 : 0, transform: toastState.visible ? 'translateY(0)' : 'translateY(8px)', transition: 'all .2s ease' }}>
             <span style={{ display: 'grid', placeItems: 'center', flex: '0 0 38px', height: 38, borderRadius: 99, background: '#edf3ec', color: '#47734d', fontSize: 18 }}>✓</span>
@@ -111,7 +120,10 @@ export const AppContextProvider = (props) => {
     }
 
     const getCartCount = () => {
-        if (!cartLoaded || productsStatus !== 'loaded') return 0
+        if (!cartLoaded) return 0
+        const totalQuantity = Object.values(cartItems).reduce((total, line) => total + Math.max(0, Math.floor(Number(line?.quantity) || 0)), 0)
+        // 商品目录未加载时直接用数量，避免为了角标而下载整份目录。
+        if (productsStatus !== 'loaded') return totalQuantity
         return Object.values(cartItems).reduce((total, line) => {
             if (!products.some((product) => String(product._id) === String(line?.productId))) return total
             const quantity = Math.floor(Number(line?.quantity) || 0)
@@ -132,7 +144,13 @@ export const AppContextProvider = (props) => {
     }
 
     useEffect(() => {
-        fetchProductData(false)
+        if (!cartLoaded) return
+        if (Object.keys(cartItems).length) ensureProducts()
+        // 购物车恢复后才知道是否需要下载目录，因此只在 cartLoaded 变化时判断一次。
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [cartLoaded])
+
+    useEffect(() => {
         let lastNavigationFetch = 0
         const fetchNavigation = () => {
             lastNavigationFetch = Date.now()
@@ -155,7 +173,7 @@ export const AppContextProvider = (props) => {
 
     const value = {
         currency, router, shippingSettings, homepageSettings, siteSettings, checkoutCountries, shippingEstimate,
-        products, productsStatus, fetchProductData, storefrontNavigation, storefrontNavigationStatus,
+        products, productsStatus, fetchProductData, ensureProducts, storefrontNavigation, storefrontNavigationStatus,
         cartItems, setCartItems,
         addToCart, updateCartQuantity,
         getCartCount, getCartAmount

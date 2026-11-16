@@ -59,3 +59,46 @@
   to = "/404.html"
   status = 404
   force = true
+
+# Payload REST 是 /api/[...slug]，扫描探测会进入函数；常见前缀在边缘直接返回。
+[[redirects]]
+  from = "/api/wp-*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/api/.env*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/api/.git/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/api/vendor/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/api/phpmyadmin*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/api/backup*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/api/config*"
+  to = "/404.html"
+  status = 404
+  force = true

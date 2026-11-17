@@ -17,6 +17,7 @@ async function productPage(sizes = ['xs', 's', 'm'], query = '', outOfStock = fa
   let cursor = 0
   const added: any[] = []
   const routes: string[] = []
+  const effects: Function[] = []
   const imports: Record<string, any> = {
     'react/jsx-runtime': jsxRuntime,
     react: {
@@ -25,6 +26,8 @@ async function productPage(sizes = ['xs', 's', 'm'], query = '', outOfStock = fa
         if (!(index in state)) state[index] = initial
         return [state[index], (value: any) => { state[index] = value }]
       },
+      // Effects run after mount in the browser; replay them once, then re-render.
+      useEffect: (effect: Function) => { effects.push(effect) },
     },
     'next/navigation': { useParams: () => ({ id: 'nails' }) },
     '@/context/AppContext': { useAppContext: () => ({
@@ -50,7 +53,14 @@ async function productPage(sizes = ['xs', 's', 'm'], query = '', outOfStock = fa
   })[name] || {} })
   const result = await server.exports.default({ params: { id: 'nails' }, searchParams: Object.fromEntries(new URLSearchParams(query)) })
   const client = result.props.children.find((child: any) => child?.type === exports.default)
-  return { tree: client.type(client.props), added, routes }
+  const render = () => {
+    cursor = 0
+    return client.type(client.props)
+  }
+  let tree = render()
+  for (const effect of effects.splice(0)) effect()
+  tree = render()
+  return { tree, added, routes }
 
 }
 

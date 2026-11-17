@@ -33,7 +33,7 @@ function fixture() {
   const cacheScope = new AsyncLocalStorage<boolean>()
   const nextCache = {
     unstable_cache: (read: Function, key: string[], options: { tags: string[]; revalidate: number }) => async (...args: any[]) => {
-      assert.equal(options.revalidate, 900)
+      assert.equal(options.revalidate, 3600)
       // Next deliberately bypasses inner unstable_cache readers in an existing cache scope.
       if (cacheScope.getStore()) return read(...args)
       const id = JSON.stringify([key, args])
@@ -44,6 +44,7 @@ function fixture() {
       assert.equal(profile.expire, 0)
       for (const [key, entry] of entries) if (entry.tags.includes(tag)) entries.delete(key)
     },
+    revalidatePath: () => {},
   }
   const products = [{ id: 1, title: 'Rose', slug: 'rose', status: 'published', category: 'mystery-box', price: 20, featuredImage: 10, gallery: [], variants: [{ id: 's', size: 's', image: 11, stock: 2, trackStock: true, enabled: true }], seoTitle: 'Rose nails' }]
   const settings: any = { homepageHeroProduct: 1, homepageHeroImage: 12, homepageMysteryBoxProduct: 1 }
@@ -80,6 +81,7 @@ function fixture() {
     '@/lib/storefront-collections': storefrontCollections,
     '@/lib/environment-config': { getEnvironmentVariable: () => '' },
     '@/lib/product-pricing': pricing, '@/lib/merchant-feed-description': merchantDescription,
+    '@/lib/compressed-response': { textResponse: (_request: Request, body: string, headers: Record<string, string>) => new Response(body, { headers }) },
   }
   const catalog = load('lib/storefront-catalog.ts', modules)
   modules['@/lib/storefront-catalog'] = catalog
@@ -95,12 +97,12 @@ test('homepage, catalog, searches and both feeds share one projected product/med
     assert.equal(homepage.imageUrl, '/image-12.webp')
     assert.equal(homepage.productHref, '/product/rose')
     assert.equal(homepage.mysteryBox.imageUrl, '/image-10.webp')
-    const list = await (await routes[1].GET()).json()
-    assert.equal(list.docs[0].variants[0].image.url, '/image-11.webp')
+    const list = await (await routes[1].GET(new Request('https://shop.example/api/storefront/products'))).json()
+    assert.equal(list.docs[0].variants[0][0], 's')
     for (const query of ['rose', 'ROSE', `not-found-${visit}`]) await routes[2].GET(new Request(`https://shop.example/api/storefront/search?q=${query}`))
-    assert.match(await (await routes[3].GET()).text(), /<g:link>https:\/\/ginnynana\.com\/product\/rose\/\?variant=s<\/g:link>/)
+    assert.match(await (await routes[3].GET(new Request('https://shop.example/api/merchant/feed.xml'))).text(), /<g:link>https:\/\/ginnynana\.com\/product\/rose\/\?variant=s<\/g:link>/)
     for (const route of routes.slice(3)) {
-      const xml = await (await route.GET()).text()
+      const xml = await (await route.GET(new Request('https://shop.example/api/feed.xml'))).text()
       assert.match(xml, /<g:title>Rose/)
       assert.match(xml, /image-11.webp/)
     }
@@ -115,19 +117,19 @@ test('CMS invalidation refreshes homepage, links, catalogue, search and feeds wi
   const homepage = load('app/api/storefront/homepage/route.ts', modules)
   const listing = load('app/api/storefront/products/route.ts', modules)
   const first = await homepage.GET()
-  assert.equal(first.headers.get('cache-control'), 'no-store')
+  assert.equal(first.headers.get('cache-control'), 'public, max-age=60, s-maxage=900, stale-while-revalidate=86400')
   assert.equal((await first.json()).imageUrl, '/image-12.webp')
   settings.homepageHeroImage = 14
   await policy.invalidateStorefront(policy.STOREFRONT_SETTINGS_TAG)
   assert.equal((await (await homepage.GET()).json()).imageUrl, '/image-14.webp')
   products.splice(0)
   await policy.invalidateStorefront(policy.STOREFRONT_PRODUCTS_TAG)
-  assert.equal((await (await listing.GET()).json()).docs.length, 0)
+  assert.equal((await (await listing.GET(new Request('https://shop.example/api/storefront/products'))).json()).docs.length, 0)
   const updated = await (await homepage.GET()).json()
   assert.equal(updated.productHref, null)
   assert.equal(updated.mysteryBox, null)
   const feed = load('app/api/pinterest/feed.xml/route.js', modules)
-  assert.doesNotMatch(await (await feed.GET()).text(), /<item>/)
+  assert.doesNotMatch(await (await feed.GET(new Request('https://shop.example/api/pinterest/feed.xml'))).text(), /<item>/)
 })
 
 test('searches match case-insensitively, paginate all catalogue pages and reject unbounded page values', async () => {

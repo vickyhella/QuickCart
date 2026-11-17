@@ -43,6 +43,7 @@ function loadRoute(path: string, payload: any, extra: Record<string, unknown> = 
     '@/lib/admin-access': adminAccess,
     '@/lib/resolve-product-media': { resolveProductMedia: async (_payload: unknown, products: unknown[]) => products },
     '@/lib/storefront-catalog': { getPublishedCatalog: async () => (await payload.find({ collection: 'products', where: { status: { equals: 'published' } } })).docs },
+    '@/lib/compressed-response': { textResponse: (_request: Request, body: string, headers: Record<string, string>) => new Response(body, { headers }) },
     ...extra,
   }
   const exports: any = {}

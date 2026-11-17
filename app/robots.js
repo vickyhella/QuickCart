@@ -19,7 +19,24 @@ const heavyCrawlers = [
 export default function robots() {
   return {
     rules: [
-      { userAgent: '*', allow: '/', disallow: ['/admin/', '/studio/', '/api/'] },
+      {
+        userAgent: '*',
+        allow: '/',
+        disallow: [
+          '/admin/',
+          '/studio/',
+          '/api/',
+          '/search',
+          // 筛选、分页和变体参数会生成大量重复 URL，限制抓取可减少目录页渲染。
+          '/*page=',
+          '/*length=',
+          '/*shape=',
+          '/*color=',
+          '/*sale=',
+          '/*isNew=',
+          '/*variant=',
+        ],
+      },
       ...heavyCrawlers.map((userAgent) => ({ userAgent, disallow: '/' })),
     ],
     sitemap: `${storefrontOrigin}/sitemap.xml`,

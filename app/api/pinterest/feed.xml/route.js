@@ -1,6 +1,7 @@
 import { getPublishedCatalog } from '@/lib/storefront-catalog'
 import { getEnvironmentVariable } from '@/lib/environment-config'
 import { getPriceDetails } from '@/lib/product-pricing'
+import { textResponse } from '@/lib/compressed-response'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -26,7 +27,7 @@ const urlFor = (value, base) => {
 
 const mediaDoc = (value) => value && typeof value === 'object' ? value : null
 
-export async function GET() {
+export async function GET(request) {
   const productsWithMedia = await getPublishedCatalog()
 
   const siteURL = (getEnvironmentVariable('NEXT_PUBLIC_SITE_URL') || 'https://ginnynana.com').replace(/\/$/, '')
@@ -96,5 +97,5 @@ export async function GET() {
   </channel>
 </rss>`
 
-  return new Response(feed, { headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'no-store, max-age=0' } })
+  return textResponse(request, feed, { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=900, stale-while-revalidate=86400' })
 }

@@ -2,6 +2,7 @@ import { productUrl, storefrontOrigin } from '@/lib/storefront-seo'
 import { getPublishedCatalog } from '@/lib/storefront-catalog'
 import { getPriceDetails } from '@/lib/product-pricing'
 import { merchantDescription } from '@/lib/merchant-feed-description'
+import { textResponse } from '@/lib/compressed-response'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -16,7 +17,7 @@ const escapeXML = (value = '') => String(value)
 const text = (value) => escapeXML(String(value || '').replace(/\s+/g, ' ').trim())
 const amount = (value) => `${Number(value || 0).toFixed(2)} USD`
 
-export async function GET() {
+export async function GET(request) {
   const productsWithMedia = await getPublishedCatalog()
 
   const siteURL = storefrontOrigin
@@ -84,10 +85,8 @@ export async function GET() {
   </channel>
 </rss>`
 
-  return new Response(xml, {
-    headers: {
-      'Content-Type': 'application/rss+xml; charset=utf-8',
-      'Cache-Control': 'no-store, max-age=0',
-    },
+  return textResponse(request, xml, {
+    'Content-Type': 'application/rss+xml; charset=utf-8',
+    'Cache-Control': 'public, max-age=0, s-maxage=900, stale-while-revalidate=86400',
   })
 }

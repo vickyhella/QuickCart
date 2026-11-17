@@ -1,4 +1,5 @@
 import { getPublishedCatalog } from '@/lib/storefront-catalog'
+import { textResponse } from '@/lib/compressed-response'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,9 +34,10 @@ function toClientProduct(product: Record<string, any>) {
   }
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   const docs = await getPublishedCatalog()
-  return Response.json({ docs: docs.map(toClientProduct) }, {
-    headers: { 'Cache-Control': PUBLIC_CACHE },
+  return textResponse(request, JSON.stringify({ docs: docs.map(toClientProduct) }), {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': PUBLIC_CACHE,
   })
 }

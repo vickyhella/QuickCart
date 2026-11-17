@@ -12,6 +12,8 @@ const mediaImageBases = [...new Set([
 });
 
 const nextConfig = {
+    // 记录本次安全升级，避免 next 再次在构建时中断提示。
+    experimental: { agentUpgrade: 'security' },
     // 目录页需要读取分页/筛选查询参数，无法静态化；让 CDN 缓存重复请求。
     async headers() {
         return ['/all-products', '/all-products/', '/collections/:path*'].map((source) => ({

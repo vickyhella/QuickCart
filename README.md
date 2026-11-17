@@ -197,6 +197,7 @@ Media → Image names & metadata 使用与 SEO 相同的编辑 / 预览布局；
 - `/robots.txt` 声明 `/sitemap.xml`。站点地图包含公开入口和符合索引条件的已发布商品，商品详情默认使用正式域名下的 slug 作为 canonical，并保留后台手工设置。
 - 首页按 X-Short、Short、Medium、Long、X-Long 展示五档长度，卡片进入对应的长度筛选。首页精选、`/all-products/` 和 `/collections/short/`、`/collections/oval/` 在服务端输出商品链接。商品列表每页 24 款，筛选状态保存在 URL。商品详情支持 `?variant=ID` 分享链接：页面本身由 ISR 缓存，规格在浏览器挂载后按参数恢复；同时输出商品与变体结构化数据。
 - `/api/merchant/feed.xml` 统一使用 `https://ginnynana.com` 生成商品落地链接，保留变体参数。部署后在 Search Console 提交站点地图，并在 Merchant Center 重新获取 Feed。无需数据库 migration。验收步骤见 [SEO 上线验收](./docs/storefront-seo.md)。
+- `/api/pinterest/feed.xml`（Pinterest Catalogs 商品源）同样固定用 `https://ginnynana.com` 生成 `g:link`，不再读取 `NEXT_PUBLIC_SITE_URL`，避免把部署预览域名 `*.netlify.app` 提交成商品链接（Pinterest Error 139：链接域名与已验证域名不符）。`g:price`、`g:sale_price` 会把 `NEXT_PUBLIC_CURRENCY` 规范成 ISO-4217 三字母代码（`$` → `USD`），修复 Error 113 价格格式错误及由此连带的 Warning 125（sale_price 高于原价）。改动后需重新部署再在 Pinterest Catalogs 抓取 Feed；Netlify Production 的 `NEXT_PUBLIC_SITE_URL` 仍建议改为 `https://ginnynana.com`，订单邮件等外链在用它。
 
 ## 缓存与 Netlify 用量
 

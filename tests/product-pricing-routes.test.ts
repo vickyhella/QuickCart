@@ -260,6 +260,22 @@ test('both feeds map the same legacy prices and never emit a sale for a regular-
   }
 })
 
+test('pinterest feed links only the verified storefront domain and prices in ISO-4217', async () => {
+  const product = { id: 1, title: 'Test', slug: 'test', price: 25, compareAtPrice: 30, featuredImage: { url: 'https://media.example/image.webp' }, variants: [] }
+  const payload = { find: async () => ({ docs: [product], hasNextPage: false }) }
+  const route = loadRoute('app/api/pinterest/feed.xml/route.js', payload, {
+    '@/lib/environment-config': {
+      getEnvironmentVariable: (name: string) => (name === 'NEXT_PUBLIC_CURRENCY' ? '$' : 'https://ginnynana.netlify.app/'),
+    },
+  })
+  const xml = await (await route.GET()).text()
+  assert.match(xml, /<g:link>https:\/\/ginnynana\.com\/product\/test\/<\/g:link>/)
+  assert.doesNotMatch(xml, /netlify\.app/)
+  assert.match(xml, /<g:price>30\.00 USD<\/g:price>/)
+  assert.match(xml, /<g:sale_price>25\.00 USD<\/g:sale_price>/)
+  assert.doesNotMatch(xml, /\$<\/g:(sale_)?price>/)
+})
+
 test('missing stored prices cannot silently become free order lines', async () => {
   const payload = {
     findByID: async () => ({ id: 1, title: 'Test', status: 'published', price: null }),

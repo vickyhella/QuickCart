@@ -1,6 +1,7 @@
 import { getPublishedCatalog } from '@/lib/storefront-catalog'
 import { getEnvironmentVariable } from '@/lib/environment-config'
 import { getPriceDetails } from '@/lib/product-pricing'
+import { storefrontOrigin } from '@/lib/storefront-seo'
 import { textResponse } from '@/lib/compressed-response'
 
 export const dynamic = 'force-dynamic'
@@ -27,11 +28,24 @@ const urlFor = (value, base) => {
 
 const mediaDoc = (value) => value && typeof value === 'object' ? value : null
 
+// Pinterest requires ISO-4217 codes ('1.00 USD'); display symbols such as '$' are rejected as price formatting errors.
+const CURRENCY_SYMBOL_CODES = {
+  $: 'USD', 'US$': 'USD', '€': 'EUR', '£': 'GBP', 'CA$': 'CAD', 'A$': 'AUD', 'NZ$': 'NZD',
+  'HK$': 'HKD', 'S$': 'SGD', '¥': 'CNY', '￥': 'CNY', '₹': 'INR', '₩': 'KRW', 'R$': 'BRL', '₽': 'RUB',
+}
+
+const currencyCode = (value) => {
+  const raw = String(value || '').trim()
+  if (/^[A-Za-z]{3}$/.test(raw)) return raw.toUpperCase()
+  return CURRENCY_SYMBOL_CODES[raw] || CURRENCY_SYMBOL_CODES[raw.toUpperCase()] || 'USD'
+}
+
 export async function GET(request) {
   const productsWithMedia = await getPublishedCatalog()
 
-  const siteURL = (getEnvironmentVariable('NEXT_PUBLIC_SITE_URL') || 'https://ginnynana.com').replace(/\/$/, '')
-  const currency = getEnvironmentVariable('NEXT_PUBLIC_CURRENCY') || 'USD'
+  // Item links must sit on the verified storefront domain, never on a deploy preview host.
+  const siteURL = storefrontOrigin
+  const currency = currencyCode(getEnvironmentVariable('NEXT_PUBLIC_CURRENCY'))
   const entries = productsWithMedia.flatMap((product) => {
     const shippingWeight = Number(product.shippingWeight) > 0 ? Number(product.shippingWeight) : 0.2
     const featured = mediaDoc(product.featuredImage)

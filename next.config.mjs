@@ -14,11 +14,16 @@ const mediaImageBases = [...new Set([
 const nextConfig = {
     // 记录本次安全升级，避免 next 再次在构建时中断提示。
     experimental: { agentUpgrade: 'security' },
-    // 目录页需要读取分页/筛选查询参数，无法静态化；让 CDN 缓存重复请求。
+    // 目录页需要读取分页/筛选查询参数，无法静态化。
+    // Next 会为动态路由强制写入 Cache-Control，普通同名字段会被覆盖；Netlify-CDN-Cache-Control
+    // 只作用于 Netlify CDN，可让动态响应进入边缘缓存，爬虫重复抓取时不再调用函数。
     async headers() {
         return ['/all-products', '/all-products/', '/collections/:path*'].map((source) => ({
             source,
-            headers: [{ key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400' }],
+            headers: [
+                { key: 'Cache-Control', value: 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400' },
+                { key: 'Netlify-CDN-Cache-Control', value: 'public, s-maxage=300, stale-while-revalidate=86400' },
+            ],
         }));
     },
     env: { NEXT_PUBLIC_MEDIA_IMAGE_BASES: JSON.stringify(mediaImageBases) },

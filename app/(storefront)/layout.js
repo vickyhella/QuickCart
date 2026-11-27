@@ -10,6 +10,8 @@ import { getShippingSettings } from '@/lib/shipping-config';
 import { connection } from 'next/server';
 import { getHomepageSettings } from '@/lib/homepage-settings';
 import { getAdminSiteSettings } from '@/lib/storefront-content';
+import { getEnvironmentVariable } from '@/lib/environment-config';
+import GoogleAnalytics from '@/components/GoogleAnalytics';
 
 export async function generateMetadata() {
   let activeSiteSettings = siteSettings;
@@ -46,6 +48,7 @@ export default async function RootLayout({ children }) {
           <AppContextProvider initialShippingSettings={shippingSettings} initialHomepageSettings={homepageSettings} initialSiteSettings={activeSiteSettings}>
             {children}
           </AppContextProvider>
+          <GoogleAnalytics measurementId={getEnvironmentVariable('NEXT_PUBLIC_GA_MEASUREMENT_ID')} />
         </body>
       </html>
   );

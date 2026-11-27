@@ -10,6 +10,7 @@ import { formatDimension } from '@/lib/format-dimension'
 import PaymentMethods from '@/components/PaymentMethods'
 import PayPalCardButton from '@/components/PayPalCardButton'
 import { getPriceDetails } from '@/lib/product-pricing'
+import { toAnalyticsItem, trackBeginCheckout } from '@/lib/analytics'
 
 const emptyAddress = { fullName: '', phone: '', address1: '', address2: '', city: '', state: '', postalCode: '', country: 'US' }
 
@@ -36,6 +37,13 @@ export default function CheckoutPage() {
     const variant = product.variants?.find((item) => String(item.id) === line.variantId)
     return [{ lineKey, line, product, variant, unitPrice: getPriceDetails(product, variant).currentPrice }]
   }), [cartItems, products])
+
+  const beginCheckoutTracked = useRef(false)
+  useEffect(() => {
+    if (!lines.length || beginCheckoutTracked.current) return
+    beginCheckoutTracked.current = true
+    trackBeginCheckout(lines.map(({ line, product, variant }) => toAnalyticsItem(product, variant, line.quantity)), currency, promoCode)
+  }, [lines, currency, promoCode])
 
   useEffect(() => {
     if (!lines.length) {

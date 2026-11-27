@@ -1,6 +1,6 @@
 # QuickCart 文档索引
 
-**最后整理：2026-10-23**
+**最后整理：2026-11-27**
 
 ## 先看这里
 
@@ -23,6 +23,7 @@
 | [顾客与订单迁移](./customer-order-migration.md) | 顾客登录、旧密码兼容、历史数据导入及部署顺序 | 备份内 1 个顾客和 10 笔订单已导入；用户确认无需补迁移。顾客可直接用旧密码登录并自动升级哈希，无需强制重设密码 |
 | [商品工作台连接](./inventory-sync.md) | 本地商品工作台读取商品快照并经确认后同步商品／SKU 状态 | 接口代码已加入；密钥配置与各部署环境的端到端验收尚未执行 |
 | [PayPal 高级银行卡收款](./paypal-advanced-checkout.md) | Card Fields 部署配置、支付流程、联调测试和风险 | Sandbox 单笔端到端付款通过；Production Live 配置和部署完成，Card Fields 关闭；Live Webhook 与订单链路尚待真实付款验证，订单、优惠次数与库存更新仍有非原子事务风险 |
+| [Google Analytics 4 接入](./google-analytics.md) | GA4 环境变量、自动 page_view、电商事件和验证步骤 | 代码已接入；配置衡量 ID 并完成一次端到端事件验证后生效 |
 
 ## 标记说明
 

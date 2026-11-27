@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import SafeImage from '@/components/SafeImage'
 import Link from 'next/link'
 import Navbar from '@/components/Navbar'
@@ -16,6 +16,7 @@ import NailSizeChart from '@/components/NailSizeChart'
 import { getPriceDetails } from '@/lib/product-pricing'
 import { sortProductSizes } from '@/lib/product-size-order'
 import { productVariantAttributeKeys } from '@/lib/product-color'
+import { trackAddToCart, trackViewItem } from '@/lib/analytics'
 
 export default function ProductPage({ initialProduct, initialVariant } = {}) {
   const { products, addToCart, router, currency, shippingSettings, shippingEstimate, siteSettings } = useAppContext()
@@ -66,6 +67,18 @@ export default function ProductPage({ initialProduct, initialVariant } = {}) {
     }
   }
   const selectedOutOfStock = Boolean(selectedVariant?.trackStock && Number(selectedVariant.stock || 0) < 1)
+  const viewedProductRef = useRef('')
+
+  useEffect(() => {
+    if (viewedProductRef.current === product._id) return
+    viewedProductRef.current = product._id
+    trackViewItem(product, selectedVariant, currency)
+  }, [product, selectedVariant, currency])
+
+  const addSelectedToCart = () => {
+    addToCart(product._id, selectedVariant, product.name)
+    trackAddToCart(product, selectedVariant, currency)
+  }
 
   return (
     <main className="bg-[#fffdfa] text-[#302522] min-h-screen">
@@ -107,8 +120,8 @@ export default function ProductPage({ initialProduct, initialVariant } = {}) {
             </details>
             <p className="mt-4 text-sm leading-6 text-[#6e5c55]">Estimated delivery: {shippingEstimate}. Free shipping on orders over {currency || '$'}{Number(shippingSettings.freeShippingThreshold).toFixed(2)} after discounts. <Link href="/shipping-policy/" className="underline underline-offset-2">Shipping details</Link></p>
             <div className="flex flex-col sm:flex-row gap-3 mt-6 w-full">
-              <button disabled={(variants.length > 0 && !selectedVariant) || selectedOutOfStock} onClick={() => { addToCart(product._id, selectedVariant, product.name); setAdded(true); window.setTimeout(() => setAdded(false), 1800) }} className="ui-button ui-button--secondary w-full sm:flex-1">{selectedOutOfStock ? 'Out of stock' : added ? 'Added to cart ✓' : 'Add to cart'}</button>
-              <button disabled={(variants.length > 0 && !selectedVariant) || selectedOutOfStock} onClick={() => { addToCart(product._id, selectedVariant, product.name); router.push('/checkout') }} className="ui-button ui-button--primary w-full sm:flex-1">Buy now</button>
+              <button disabled={(variants.length > 0 && !selectedVariant) || selectedOutOfStock} onClick={() => { addSelectedToCart(); setAdded(true); window.setTimeout(() => setAdded(false), 1800) }} className="ui-button ui-button--secondary w-full sm:flex-1">{selectedOutOfStock ? 'Out of stock' : added ? 'Added to cart ✓' : 'Add to cart'}</button>
+              <button disabled={(variants.length > 0 && !selectedVariant) || selectedOutOfStock} onClick={() => { addSelectedToCart(); router.push('/checkout') }} className="ui-button ui-button--primary w-full sm:flex-1">Buy now</button>
             </div>
             {variants.length > 0 && <p className="mt-2 text-xs text-[#786963]" role="status">{selectedVariant ? `Selected size: ${String(selectedVariant.size || 's').toUpperCase()}. Check your measurements before ordering.` : 'Choose your size before adding this set to your bag.'}</p>}
             <PaymentMethods className="mt-3" />

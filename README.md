@@ -199,6 +199,10 @@ Media → Image names & metadata 使用与 SEO 相同的编辑 / 预览布局；
 - `/api/merchant/feed.xml` 统一使用 `https://ginnynana.com` 生成商品落地链接，保留变体参数。部署后在 Search Console 提交站点地图，并在 Merchant Center 重新获取 Feed。无需数据库 migration。验收步骤见 [SEO 上线验收](./docs/storefront-seo.md)。
 - `/api/pinterest/feed.xml`（Pinterest Catalogs 商品源）同样固定用 `https://ginnynana.com` 生成 `g:link`，不再读取 `NEXT_PUBLIC_SITE_URL`，避免把部署预览域名 `*.netlify.app` 提交成商品链接（Pinterest Error 139：链接域名与已验证域名不符）。`g:price`、`g:sale_price` 会把 `NEXT_PUBLIC_CURRENCY` 规范成 ISO-4217 三字母代码（`$` → `USD`），修复 Error 113 价格格式错误及由此连带的 Warning 125（sale_price 高于原价）。改动后需重新部署再在 Pinterest Catalogs 抓取 Feed；Netlify Production 的 `NEXT_PUBLIC_SITE_URL` 仍建议改为 `https://ginnynana.com`，订单邮件等外链在用它。
 
+## Google Analytics
+
+Storefront 通过 `components/GoogleAnalytics.jsx` 加载 GA4，并使用 `NEXT_PUBLIC_GA_MEASUREMENT_ID`（本地 `_DEVELOPMENT`、Preview `_PREVIEW`）控制启用；留空不加载。页面浏览依赖 GA4 增强衡量的 “Page changes based on browser history events”，不要再写手动 `page_view`。已接入 `view_item`、`add_to_cart`、`begin_checkout` 和已完成支付的 `purchase` 上报；购买数据由 `/api/orders/analytics` 从已支付订单读取，不发送邮箱或地址。上线后需在 GA4 确认增强衡量已开启，并按 [GA4 接入说明](./docs/google-analytics.md) 完成一次 DebugView 验证。
+
 ## 缓存与 Netlify 用量
 
 按“内容很少变更”的前提设计，目标是让重复访问尽量不进入函数：

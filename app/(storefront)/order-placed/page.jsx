@@ -1,20 +1,51 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import Footer from '@/components/Footer'
 import Navbar from '@/components/Navbar'
 import { useAppContext } from '@/context/AppContext'
+import { trackPurchase } from '@/lib/analytics'
 
 export default function OrderPlaced() {
   const [orderNumber, setOrderNumber] = useState('')
   const { setCartItems } = useAppContext()
+  const purchaseTrackedRef = useRef(false)
 
   useEffect(() => {
     const currentOrderNumber = new URLSearchParams(window.location.search).get('orderNumber') || ''
     setOrderNumber(currentOrderNumber)
     if (currentOrderNumber) setCartItems({})
   }, [setCartItems])
+
+  useEffect(() => {
+    if (!orderNumber || purchaseTrackedRef.current) return
+    purchaseTrackedRef.current = true
+
+    const storageKey = `ginnynana-ga-purchase:${orderNumber}`
+    try {
+      if (window.localStorage.getItem(storageKey)) return
+    } catch {
+      // Storage can be unavailable in private browsing; tracking is best effort.
+    }
+
+    fetch('/api/orders/analytics', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderNumber }),
+    }).then(async (response) => {
+      if (!response.ok) return null
+      return response.json()
+    }).then((order) => {
+      if (!order) return
+      trackPurchase(order)
+      try {
+        window.localStorage.setItem(storageKey, '1')
+      } catch {
+        // Storage can be unavailable in private browsing; tracking is best effort.
+      }
+    }).catch(() => {})
+  }, [orderNumber])
 
   return (
     <main className="min-h-screen bg-[#fffdfa] text-[#302522]">

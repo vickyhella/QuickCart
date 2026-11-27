@@ -18,6 +18,8 @@ We share information needed to operate the store with service providers, such as
 
 We use a sign-in cookie for authenticated customer sessions and browser local storage to remember your shopping cart. Clearing browser storage may remove your saved cart; clearing the sign-in cookie signs you out. PayPal may use its own cookies and process information according to its privacy policy when you use its services.
 
+We use Google Analytics 4 to understand how visitors use the store. It records page views and shopping events such as product views, adding an item to the bag, starting checkout and completed purchases, together with a random browser identifier, approximate location derived from an IP address, device and browser information. We do not send your name, email address, shipping address or payment details to Google Analytics. Google may set cookies or use similar storage for this measurement. You can limit this through your browser settings or Google's Analytics opt-out browser add-on.
+
 ## Your questions and requests
 
 For questions about your information or requests to access, correct or delete it, email [ginnynana@hotmail.com](mailto:ginnynana@hotmail.com). Some order and transaction records may need to be retained to meet applicable obligations.

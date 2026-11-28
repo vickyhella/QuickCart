@@ -1,6 +1,6 @@
 import { isAdminUser } from '../lib/admin-access'
 import type { CollectionConfig } from 'payload'
-import { getOrderEmailEvents, sendOrderEmail } from '../lib/order-email.js'
+import { getOrderEmailEvents, sendOrderEmail, sendOwnerOrderNotification } from '../lib/order-email.js'
 
 export const Orders: CollectionConfig = {
   slug: 'orders',
@@ -18,14 +18,27 @@ export const Orders: CollectionConfig = {
   },
   hooks: {
     afterChange: [async ({ doc, previousDoc }) => {
-      for (const type of getOrderEmailEvents(doc, previousDoc)) {
-        try {
-          const result = await sendOrderEmail(doc, type)
-          if (!result.sent) console.info(`Order ${type} email skipped: email service is not configured.`)
-        } catch (error) {
-          console.error(`Order ${type} email failed for ${doc.orderNumber}:`, error)
-        }
+      const events = getOrderEmailEvents(doc, previousDoc)
+      const sends: { label: string; send: () => Promise<{ sent: boolean; reason?: string }> }[] = events.map((type) => ({
+        label: `${type} customer email`,
+        send: () => sendOrderEmail(doc, type),
+      }))
+      if (events.includes('confirmation')) {
+        sends.push({
+          label: 'owner notification',
+          send: () => sendOwnerOrderNotification(doc),
+        })
       }
+      // Customer and owner emails run in parallel so a slow mail provider does not
+      // add a second timeout to the order update that PayPal is waiting on.
+      await Promise.all(sends.map(async ({ label, send }) => {
+        try {
+          const result = await send()
+          if (!result.sent) console.info(`Order ${doc.orderNumber} ${label} skipped: ${result.reason || 'not configured'}.`)
+        } catch (error) {
+          console.error(`Order ${doc.orderNumber} ${label} failed:`, error)
+        }
+      }))
       return doc
     }],
   },

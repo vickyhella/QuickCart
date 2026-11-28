@@ -32,6 +32,20 @@ Products Payload 列表可多选文档并批量编辑共同字段；Product Stud
 
 Paid 和 Pending 订单保存在 **Admin → Orders**。PayPal 确认后更新付款状态；履约状态、物流追踪号及可选 Tracking URL 可在订单中维护。顾客可在账户或通过订单号和结账邮箱进入 **Order status** 查看订单；填写追踪链接后可点击进入承运商页面。
 
-订单从未付款变为 Paid 时，系统发送付款确认邮件；订单设为 Shipped，或已发货订单的追踪号 / 链接更改时，系统发送发货通知。邮件使用 Resend；在 Netlify Production 环境变量中配置 `RESEND_API_KEY` 和 `ORDER_EMAIL_FROM`（格式如 `Ginny Nana <orders@你的已验证域名>`），并在 Resend 中完成发信域名 DNS 验证。Preview / Branch Deploy 可配置 `_PREVIEW` 后缀变量，本地开发使用 `_DEVELOPMENT` 后缀。未配置邮件服务时订单仍正常保存，但邮件会跳过；发送失败会记入函数日志，不会回滚付款或订单状态。已导入的旧订单不会补发邮件。
+订单从未付款变为 Paid 时，系统发送付款确认邮件，并同时向店主发送“新订单已付款”通知；订单设为 Shipped，或已发货订单的追踪号 / 链接更改时，系统发送发货通知。邮件使用 Resend；在 Netlify Production 环境变量中配置 `RESEND_API_KEY`、`ORDER_EMAIL_FROM`（格式如 `Ginny Nana <orders@你的已验证域名>`）和可选的 `ORDER_NOTIFICATION_EMAIL`（店主邮箱，多个地址用英文逗号分隔），并在 Resend 中完成发信域名 DNS 验证。Preview / Branch Deploy 可配置 `_PREVIEW` 后缀变量，本地开发使用 `_DEVELOPMENT` 后缀。未配置邮件服务时订单仍正常保存，但邮件会跳过；未配置 `ORDER_NOTIFICATION_EMAIL` 时只跳过店主通知。发送失败会记入函数日志，不会回滚付款或订单状态。已导入的旧订单不会补发邮件。
+
+### 配置订单邮件（Resend）
+
+1. 在 <https://resend.com/signup> 注册账号。免费额度通常足够小店起步，具体限制以 Resend 控制台为准。
+2. 在 Resend 的 **Domains → Add Domain** 添加 `ginnynana.com`。如果不想影响根域名邮件，也可以添加子域名（例如 `mail.ginnynana.com`）；但验证子域名后，发件地址必须使用该子域名。
+3. 按 Resend 给出的记录，到域名 DNS 服务商（Cloudflare、Namecheap、Netlify DNS 或注册商）添加 MX、SPF TXT、DKIM TXT 等记录。值必须完全一致；Cloudflare 的 CNAME 要用 DNS only（灰色云），不能开代理。
+4. 等待 Domains 页面显示 **Verified**。通常 15 分钟内完成，DNS 传播偶尔需要更久。建议同时添加一条 DMARC TXT 记录。
+5. 在 **API Keys → Create API Key** 创建密钥：名称如 `QuickCart Production`，权限选 **Sending access**，限制到已验证域名；创建后立即复制 `re_...`，页面只显示一次。
+6. 发件地址必须属于已验证域名，例如 `Ginny Nana <orders@ginnynana.com>`；不能使用 Gmail、Hotmail 等公共邮箱作为 `ORDER_EMAIL_FROM`。这个地址不需要创建邮箱，Resend 只把它作为发件人。
+7. `ORDER_NOTIFICATION_EMAIL` 填店主日常查看的手机邮箱，例如 `ginnynana@hotmail.com`，多个地址用英文逗号分隔。顾客回复订单邮件时会转到这里的第一个地址，因此不需要为 `orders@ginnynana.com` 单独建邮箱。
+8. 在 Netlify **Site configuration → Environment variables** 添加以下变量，作用域选 **Production**：`RESEND_API_KEY` 勾选 Secret；`ORDER_EMAIL_FROM`、`ORDER_NOTIFICATION_EMAIL` 不需要 Secret。保存后执行 **Clear cache and deploy site**。
+9. 用一笔测试订单验证：订单需通过结账流程创建（Admin 不允许直接新建订单），可在 Admin 将一笔测试订单的付款状态改为 Paid，或完成一笔 PayPal 测试付款。检查 Resend **Emails** 日志、顾客邮箱和店主邮箱（包括垃圾邮件箱）。
+
+常见错误：`403 domain mismatch` 表示发件地址和已验证域名不一致；`401` 表示 API Key 错误或已撤销；没有邮件且函数日志显示 skipped，通常是变量名、作用域或后缀不对，或部署没有重新构建。
 
 折扣码在 **Admin → Discounts** 创建；Checkout 在服务端重新计算折扣，PayPal 确认付款后才增加使用次数。

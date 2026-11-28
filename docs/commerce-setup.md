@@ -46,6 +46,8 @@ Paid 和 Pending 订单保存在 **Admin → Orders**。PayPal 确认后更新�
 8. 在 Netlify **Site configuration → Environment variables** 添加以下变量，作用域选 **Production**：`RESEND_API_KEY` 勾选 Secret；`ORDER_EMAIL_FROM`、`ORDER_NOTIFICATION_EMAIL` 不需要 Secret。保存后执行 **Clear cache and deploy site**。
 9. 用一笔测试订单验证：订单需通过结账流程创建（Admin 不允许直接新建订单），可在 Admin 将一笔测试订单的付款状态改为 Paid，或完成一笔 PayPal 测试付款。检查 Resend **Emails** 日志、顾客邮箱和店主邮箱（包括垃圾邮件箱）。
 
+发送失败会自动重试一次（网络错误、429、5xx）；每次发送使用 Resend `Idempotency-Key`，重试不会产生重复邮件。重试后仍失败会记入函数日志，不影响订单状态。
+
 常见错误：`403 domain mismatch` 表示发件地址和已验证域名不一致；`401` 表示 API Key 错误或已撤销；没有邮件且函数日志显示 skipped，通常是变量名、作用域或后缀不对，或部署没有重新构建。
 
 折扣码在 **Admin → Discounts** 创建；Checkout 在服务端重新计算折扣，PayPal 确认付款后才增加使用次数。

@@ -13,6 +13,15 @@ const order = {
   items: [{ title: 'Nails & Roses', variant: 'Medium', quantity: 2 }],
 }
 
+const resendEnv = {
+  NODE_ENV: 'production',
+  QUICKCART_ENVIRONMENT: 'production',
+  RESEND_API_KEY: 'test-key',
+  ORDER_EMAIL_FROM: 'Ginny Nana <orders@example.com>',
+  ORDER_NOTIFICATION_EMAIL: 'owner@example.com',
+  NEXT_PUBLIC_SITE_URL: 'https://ginnynana.com',
+} as const
+
 test('order email events fire only on paid or shipment changes', () => {
   assert.deepEqual(getOrderEmailEvents(order, undefined), [])
   assert.deepEqual(getOrderEmailEvents(order, { ...order, paymentStatus: 'pending', fulfillmentStatus: 'unfulfilled' }), ['confirmation', 'shipment'])
@@ -53,6 +62,40 @@ test('Resend request is skipped until configured and posts to the transaction AP
   assert.equal(request.options.headers.Authorization, 'Bearer test-key')
   assert.equal(JSON.parse(request.options.body).to[0], order.customerEmail)
   assert.equal(JSON.parse(request.options.body).reply_to, 'owner@example.com')
+  assert.equal(request.options.headers['Idempotency-Key'], 'quickcart/order-GN-ABC123/confirmation')
+})
+
+test('retries transient Resend failures with the same idempotency key', async () => {
+  const requests: any[] = []
+  const result = await sendOrderEmail(order, 'confirmation', {
+    env: resendEnv,
+    retryDelayMs: 0,
+    fetchImpl: async (url, options) => {
+      requests.push({ url, options })
+      return requests.length === 1
+        ? new Response('service unavailable', { status: 503 })
+        : new Response(null, { status: 200 })
+    },
+  })
+  assert.deepEqual(result, { sent: true })
+  assert.equal(requests.length, 2)
+  assert.equal(requests[0].options.headers['Idempotency-Key'], requests[1].options.headers['Idempotency-Key'])
+})
+
+test('does not retry non-retryable Resend errors', async () => {
+  let calls = 0
+  await assert.rejects(
+    sendOrderEmail(order, 'confirmation', {
+      env: resendEnv,
+      retryDelayMs: 0,
+      fetchImpl: async () => {
+        calls += 1
+        return new Response('invalid API key', { status: 401 })
+      },
+    }),
+    /Resend email failed \(401\)/,
+  )
+  assert.equal(calls, 1)
 })
 
 const ownerOrder = {
@@ -120,4 +163,5 @@ test('owner notification is skipped until configured and replies to the customer
   assert.deepEqual(body.to, ['owner@example.com'])
   assert.equal(body.reply_to, ownerOrder.customerEmail)
   assert.match(body.subject, /New paid order/)
+  assert.equal(request.options.headers['Idempotency-Key'], 'quickcart/order-GN-ABC123/owner')
 })

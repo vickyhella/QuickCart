@@ -203,6 +203,8 @@ Media → Image names & metadata 使用与 SEO 相同的编辑 / 预览布局；
 
 Storefront 通过 `components/GoogleAnalytics.jsx` 加载 GA4，并使用 `NEXT_PUBLIC_GA_MEASUREMENT_ID`（本地 `_DEVELOPMENT`、Preview `_PREVIEW`）控制启用；留空不加载。页面浏览依赖 GA4 增强衡量的 “Page changes based on browser history events”，不要再写手动 `page_view`。已接入 `view_item`、`add_to_cart`、`begin_checkout` 和已完成支付的 `purchase` 上报；购买数据由 `/api/orders/analytics` 从已支付订单读取，不发送邮箱或地址。上线后需在 GA4 确认增强衡量已开启，并按 [GA4 接入说明](./docs/google-analytics.md) 完成一次 DebugView 验证。
 
+本轮 GA4、订单邮件和联系表单通知的环境变量、一次部署步骤和验收清单见 [GA4 与订单邮件上线记录](./docs/release-ga-email.md)。
+
 ## 缓存与 Netlify 用量
 
 按“内容很少变更”的前提设计，目标是让重复访问尽量不进入函数：

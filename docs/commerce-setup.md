@@ -42,11 +42,11 @@ Paid 和 Pending 订单保存在 **Admin → Orders**。PayPal 确认后更新�
 4. 等待 Domains 页面显示 **Verified**。通常 15 分钟内完成，DNS 传播偶尔需要更久。建议同时添加一条 DMARC TXT 记录。
 5. 在 **API Keys → Create API Key** 创建密钥：名称如 `QuickCart Production`，权限选 **Sending access**，限制到已验证域名；创建后立即复制 `re_...`，页面只显示一次。
 6. 发件地址必须属于已验证域名，例如 `Ginny Nana <orders@ginnynana.com>`；不能使用 Gmail、Hotmail 等公共邮箱作为 `ORDER_EMAIL_FROM`。这个地址不需要创建邮箱，Resend 只把它作为发件人。
-7. `ORDER_NOTIFICATION_EMAIL` 填店主日常查看的手机邮箱，例如 `ginnynana@hotmail.com`，多个地址用英文逗号分隔。顾客回复订单邮件时会转到这里的第一个地址，因此不需要为 `orders@ginnynana.com` 单独建邮箱。
+7. `ORDER_NOTIFICATION_EMAIL` 填店主日常查看的手机邮箱，例如 `ginnynana@hotmail.com`，多个地址用英文逗号分隔。新订单和联系表单留言都会通知这里；顾客回复订单邮件或联系表单邮件时会转到这里的第一个地址，因此不需要为 `orders@ginnynana.com` 单独建邮箱。
 8. 在 Netlify **Site configuration → Environment variables** 添加以下变量，作用域选 **Production**：`RESEND_API_KEY` 勾选 Secret；`ORDER_EMAIL_FROM`、`ORDER_NOTIFICATION_EMAIL` 不需要 Secret。保存后执行 **Clear cache and deploy site**。
 9. 用一笔测试订单验证：订单需通过结账流程创建（Admin 不允许直接新建订单），可在 Admin 将一笔测试订单的付款状态改为 Paid，或完成一笔 PayPal 测试付款。检查 Resend **Emails** 日志、顾客邮箱和店主邮箱（包括垃圾邮件箱）。
 
-发送失败会自动重试一次（网络错误、429、5xx）；每次发送使用 Resend `Idempotency-Key`，重试不会产生重复邮件。重试后仍失败会记入函数日志，不影响订单状态。
+发送失败会自动重试一次（网络错误、429、5xx）；每次发送使用 Resend `Idempotency-Key`，重试不会产生重复邮件。重试后仍失败会记入函数日志，不影响订单状态。联系表单提交成功后会保存到 **Admin → Contact forms**，并向 `ORDER_NOTIFICATION_EMAIL` 发送通知；通知失败不影响表单提交。
 
 常见错误：`403 domain mismatch` 表示发件地址和已验证域名不一致；`401` 表示 API Key 错误或已撤销；没有邮件且函数日志显示 skipped，通常是变量名、作用域或后缀不对，或部署没有重新构建。
 

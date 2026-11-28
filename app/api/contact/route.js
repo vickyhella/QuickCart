@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
+import { sendContactNotification } from '@/lib/order-email'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,11 +21,17 @@ export async function POST(request) {
     if (!message || message.length > 8000) return NextResponse.json({ error: 'Please enter a message (up to 8,000 characters).' }, { status: 400 })
 
     const payload = await getPayload({ config })
-    await payload.create({
+    const contactMessage = await payload.create({
       collection: 'contact-messages',
       data: { name, email, subject, message, status: 'new' },
       overrideAccess: true,
     })
+    try {
+      const result = await sendContactNotification(contactMessage)
+      if (!result.sent) console.info(`Contact message ${contactMessage.id} notification skipped: ${result.reason || 'not configured'}.`)
+    } catch (error) {
+      console.error(`Contact message ${contactMessage.id} notification failed:`, error)
+    }
     return NextResponse.json({ success: true }, { status: 201 })
   } catch (error) {
     console.error('Contact form submission failed:', error)

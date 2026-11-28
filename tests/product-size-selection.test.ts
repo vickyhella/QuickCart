@@ -14,7 +14,9 @@ async function productPage(sizes = ['xs', 's', 'm'], query = '', outOfStock = fa
   const variants = sizes.map((size) => ({ id: `variant-${size}`, length: 'short', shape: 'oval', size, enabled: true, trackStock: true, stock: outOfStock ? 0 : 10 }))
   const product = { _id: 'nails', name: 'Nails', image: [], variants }
   const state: any[] = []
+  const refs: any[] = []
   let cursor = 0
+  let refCursor = 0
   const added: any[] = []
   const routes: string[] = []
   const effects: Function[] = []
@@ -26,14 +28,20 @@ async function productPage(sizes = ['xs', 's', 'm'], query = '', outOfStock = fa
         if (!(index in state)) state[index] = initial
         return [state[index], (value: any) => { state[index] = value }]
       },
+      useRef: (initial: any) => {
+        const index = refCursor++
+        if (!(index in refs)) refs[index] = { current: initial }
+        return refs[index]
+      },
       // Effects run after mount in the browser; replay them once, then re-render.
       useEffect: (effect: Function) => { effects.push(effect) },
     },
     'next/navigation': { useParams: () => ({ id: 'nails' }) },
     '@/context/AppContext': { useAppContext: () => ({
       products: serverRendered ? [] : [product], productsStatus: serverRendered ? 'loading' : 'success', addToCart: (...args: any[]) => added.push(args), router: { push: (route: string) => routes.push(route) },
-      shippingSettings: { freeShippingThreshold: 50 }, shippingEstimate: '12–25 days', siteSettings: { customerEmail: 'hello@example.com' },
+      shippingSettings: { freeShippingThreshold: 50 }, shippingEstimate: '12–25 days', siteSettings: { customerEmail: 'hello@example.com' }, currency: 'USD',
     }) },
+    '@/lib/analytics': { trackAddToCart: () => {}, trackViewItem: () => {} },
     '@/lib/format-dimension': { formatDimension: (value: string) => value },
     '@/lib/product-pricing': { getPriceDetails: () => ({ currentPrice: 20, price: 20 }) },
     '@/lib/product-size-order': { sortProductSizes: (values: string[]) => [...new Set(values)] },
@@ -55,6 +63,7 @@ async function productPage(sizes = ['xs', 's', 'm'], query = '', outOfStock = fa
   const client = result.props.children.find((child: any) => child?.type === exports.default)
   const render = () => {
     cursor = 0
+    refCursor = 0
     return client.type(client.props)
   }
   let tree = render()

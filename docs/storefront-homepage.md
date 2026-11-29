@@ -23,10 +23,19 @@
 
 ## Newsletter
 
-订阅区缩小后位于 Footer 上方，仍使用现有 API 保存邮箱、同意时间和来源，重复订阅不创建重复记录。没有接入营销群发服务，成功提示仅确认邮箱已保存，不承诺欢迎邮件、优惠码或自动新品通知。未改邮件发送逻辑。顾客可通过联系邮箱申请退出。
+订阅区缩小后位于 Footer 上方，仍使用现有 API 保存邮箱、同意时间和来源，重复订阅不创建重复记录。配置 `RESEND_SEGMENT_ID` 后，新订阅会同步到 Resend Contacts 并加入该 Segment；已存在的 active 订阅也会补齐 Segment。未配置时仍正常保存到 Payload，只跳过 Resend 同步。
+
+Resend Broadcast 的退订链接由 Resend 处理。配置 Webhook `https://ginnynana.com/api/webhooks/resend`，选择 `contact.updated` 和 `contact.deleted`，把签名密钥写入 `RESEND_WEBHOOK_SECRET`，退订 / 恢复订阅会同步回 Payload。历史订阅在配置完成后先预览再执行：
+
+```bash
+npm run newsletter:sync
+npm run newsletter:sync -- --apply
+```
+
+营销邮件在 Resend 控制台的 Broadcasts 中创建和发送，必须使用包含 Resend 退订链接的模板；Contacts 需要属于 Segment 才能收到 Broadcast。营销邮件与订单邮件是两套额度，具体价格以 Resend 控制台为准。
 
 ## 验收
 
 检查桌面与手机布局，特别是 375×667 手机首屏购物按钮、分类筛选、新客锚点、指南链接和 FAQ 展开。目录失败时仍显示重试入口。测试手动选品顺序、去重、无效条目和无配置回退。真实商品、订阅数据库写入和生产效果待 Neon 恢复后复查；本地测试商品不代表正式陈列。
 
-本次无新依赖或环境变量。精选 Admin 适配新增上述 migration；修改仓库配置后需部署生效。
+本次新增 `RESEND_SEGMENT_ID` 和 `RESEND_WEBHOOK_SECRET` 环境变量，用于 Newsletter 同步；无新依赖或 migration。修改仓库配置后需部署生效。

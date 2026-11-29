@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx/esm --test tests/*.test.ts",
     "seed:products": "node --import tsx/esm scripts/seed-products.mts",
-    "seed:pages": "node --import tsx/esm scripts/seed-pages.mts"
+    "seed:pages": "node --import tsx/esm scripts/seed-pages.mts",
+    "newsletter:sync": "node --env-file=.env.local --import tsx/esm scripts/sync-newsletter-contacts.mts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "^3.90.2",

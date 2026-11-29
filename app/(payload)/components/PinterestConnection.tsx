@@ -106,7 +106,7 @@ export function PinterestConnection() {
       </div>
       {status.connected
         ? <button type="button" className="btn btn--style-secondary btn--size-small" onClick={() => void disconnect()} disabled={busy}>Disconnect</button>
-        : <button type="button" className="btn btn--style-primary btn--size-medium" onClick={() => { window.location.href = '/api/pinterest/oauth/start' }}>Connect Pinterest</button>}
+        : <button type="button" className="btn btn--style-primary btn--size-medium" onClick={() => { window.location.href = '/auth/pinterest/start' }}>Connect Pinterest</button>}
     </div>
 
     {status.connected && <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: 12, marginTop: 16 }}>

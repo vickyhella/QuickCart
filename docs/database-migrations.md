@@ -45,3 +45,14 @@ Preview 最初通过 schema push 初始化，已有完整结构和一个管理�
 通过 `npm run migrate:production -- status` 对 `.env.local` 对应的 Production 数据库进行只读核对；Payload 登记的 16 项 migration 均显示 `Ran: Yes`，包括 `20261020_150000_add_order_tracking_url` 与 `20261020_170400_allow_size_only_variants`。本次状态检查没有应用 migration 或修改数据。
 
 该结果确认 migration 执行记录，不替代商品创建、结账、订单、库存和支付等线上流程验收；这些项目仍按 [PRD 当前待办](./prd.md#当前待办与开放讨论) 完成。不要重新应用已执行的历史 migration，也不要向 dev 导入正式客户或订单。
+
+## 2026-11-29：Pinterest OAuth connection
+
+新增 `20261129_200000_add_pinterest_connection`，仅在 `marketing_settings` 增加 `pinterest_connection` jsonb 字段，用于保存加密后的 Pinterest OAuth Token 和 Board 选择；不修改现有商品、订单或媒体数据。部署新代码前先执行：
+
+```bash
+npm run migrate:production -- status
+npm run migrate:production -- apply
+```
+
+该字段为新增可空列，旧代码部署后可继续运行；不要回滚或删除字段，否则会丢失已连接的 Pinterest 凭据。

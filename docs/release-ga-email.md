@@ -59,7 +59,8 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 3. 确认 Resend Domains 已 Verified。
 4. 在 Resend Contacts → Segments 创建 Newsletter Segment，把 Segment ID 写入 `RESEND_SEGMENT_ID`。
 5. 在 Resend Webhooks 创建 `https://ginnynana.com/api/webhooks/resend`，选择 `contact.updated` 和 `contact.deleted`，把签名密钥写入 `RESEND_WEBHOOK_SECRET`。端点尚未部署时投递会失败，部署后可在 Resend 重放。
-6. 本轮新增 Pinterest connection migration。确认 Production 环境变量后，先执行：
+6. 确认 Pinterest App 已登记 Redirect URI `https://ginnynana.com/auth/pinterest/callback`，并在 Netlify 配置 `PINTEREST_APP_ID`、`PINTEREST_APP_SECRET`、`PINTEREST_REDIRECT_URI`。Standard access 不阻塞部署，但公开发布 Pin 前必须完成审核。
+7. 本轮新增 Pinterest connection migration。确认 Production 环境变量后，先执行：
 
    ```bash
    npm run migrate:production -- status
@@ -68,14 +69,14 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 
    新增字段为 `20261129_200000_add_pinterest_connection`；如果状态里还有更早的待执行项，一并按[数据库迁移说明](./database-migrations.md)处理，再部署代码。
 
-7. 一次推送并部署：
+8. 一次推送并部署：
 
    ```bash
    git push origin main
    ```
 
-8. 等 Netlify 构建完成，确认生产首页恢复 200。
-9. 部署后同步历史订阅名单：
+9. 等 Netlify 构建完成，确认生产首页恢复 200。
+10. 部署后同步历史订阅名单：
 
    ```bash
    npm run newsletter:sync

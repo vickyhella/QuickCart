@@ -180,13 +180,13 @@ Media → Image names & metadata 使用与 SEO 相同的编辑 / 预览布局；
 
 ## Pinterest 定时发布
 
-当前状态：Pinterest 尚未接入，定时发布已停用。原 `netlify/functions/pinterest-publish.ts` 已移除，部署后不会再有每天 09:00 UTC 的定时调用，也不再产生对应的 Functions 计算用量；`/api/cron/pinterest-publish` 接口保留，恢复时从 Git 历史取回该文件并重新部署即可。`vercel.json` 的 cron 只对 Vercel 生效、在 Netlify 上从不执行，已一并删除；`/api/cron/cleanup-studio-media` 保留，需要时带 `CRON_SECRET` 手动调用。
+Pinterest 已支持在 Admin 内连接账号：Marketing Studio → Pinterest publishing → **Connect Pinterest**，完成 Pinterest OAuth 后选择并保存 Board。Access / Refresh Token 加密保存在 Marketing settings 中，发布前自动刷新；Refresh Token 过期后需要重新连接。OAuth 使用 `PINTEREST_APP_ID` 和 `PINTEREST_APP_SECRET`，回调地址默认 `{NEXT_PUBLIC_SITE_URL}/auth/pinterest/callback`，可用 `PINTEREST_REDIRECT_URI` 覆盖。新增迁移 `20261129_200000_add_pinterest_connection`，部署前必须执行 `npm run migrate:production -- apply`。
 
-在 QuickCart 的 Netlify Production 中配置 Functions 环境变量 `PINTEREST_ACCESS_TOKEN`、`PINTEREST_BOARD_ID` 和 `CRON_SECRET` 后重新部署。令牌和密钥标记为 Secret，已有的 `CRON_SECRET` 可继续使用。公开发布需要 Pinterest Standard access。
+原 `netlify/functions/pinterest-publish.ts` 仍处于移除状态，部署后不会自动定时发布；`/api/cron/pinterest-publish` 接口保留，可在配置 `CRON_SECRET` 后手动调用，或从 Git 历史取回定时函数后重新部署。旧的 `PINTEREST_ACCESS_TOKEN` / `PINTEREST_BOARD_ID` 仍可作为回退值，但正常使用 OAuth 连接后不需要设置。
 
-在 Marketing Studio 的 Pinterest publishing 中选择已上架且有公开主图的商品并设定时间。`netlify/functions/pinterest-publish.ts` 每天北京时间 17:00 调用发布接口，按到期顺序每次最多处理 5 条。单条请求最多等待 5 秒，批次预留写入状态的时间，未开始的任务留待下次执行。请求超时时先检查 Pinterest 是否已生成 Pin，再决定是否手动重试。请在 Pinterest Posts 查看发布状态、Pin ID 或失败原因。预览部署已关闭，该定时任务只在 Production 运行。
+公开发布需要 Pinterest Standard access；Trial access 创建的 Pins 只对创建者可见。申请 Standard 需要在 Upgrade 页面提交视频 demo，展示 OAuth 连接和实际发布流程。
 
-当前发布接口使用固定的 Access Token，过期前需更新 Netlify 中的值并重新部署。
+在 Marketing Studio 中选择已上架且有公开主图的商品并设定时间后，发布接口按到期顺序每次最多处理 5 条。单条请求最多等待 5 秒，批次预留写入状态的时间，未开始的任务留待下次执行。请求超时时先检查 Pinterest 是否已生成 Pin，再决定是否手动重试。请在 Pinterest Posts 查看发布状态、Pin ID 或失败原因。
 
 ## Product Studio 商品缩略图
 
@@ -203,7 +203,7 @@ Media → Image names & metadata 使用与 SEO 相同的编辑 / 预览布局；
 
 Storefront 通过 `components/GoogleAnalytics.jsx` 加载 GA4，并使用 `NEXT_PUBLIC_GA_MEASUREMENT_ID`（本地 `_DEVELOPMENT`、Preview `_PREVIEW`）控制启用；留空不加载。页面浏览依赖 GA4 增强衡量的 “Page changes based on browser history events”，不要再写手动 `page_view`。已接入 `view_item`、`add_to_cart`、`begin_checkout` 和已完成支付的 `purchase` 上报；购买数据由 `/api/orders/analytics` 从已支付订单读取，不发送邮箱或地址。上线后需在 GA4 确认增强衡量已开启，并按 [GA4 接入说明](./docs/google-analytics.md) 完成一次 DebugView 验证。
 
-本轮 GA4、订单邮件和联系表单通知的环境变量、一次部署步骤和验收清单见 [GA4 与订单邮件上线记录](./docs/release-ga-email.md)。
+本轮 GA4、订单邮件、联系表单通知、Newsletter 和 Pinterest OAuth 的环境变量、一次部署步骤和验收清单见 [GA4、邮件与 Pinterest 上线记录](./docs/release-ga-email.md)。
 
 ## 缓存与 Netlify 用量
 

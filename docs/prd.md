@@ -37,7 +37,7 @@
 - [ ] **Netlify 域名与 HTTPS**：用户已确认 `www.ginnynana.com` 会跳转到 apex `ginnynana.com`。保留 apex 为主域名；核实 Netlify HTTPS 证书、HTTP 自动跳转到 HTTPS（Force HTTPS），以及 Production `NEXT_PUBLIC_SITE_URL` 使用 `https://ginnynana.com`。
 - [ ] 核验 R2 正式、Preview、开发环境隔离；确认本地或 Preview 的上传、替换、删除、重新压缩不会改动生产媒体及引用。
 - [ ] 核验 Google Merchant Center Feed、商品诊断、价格 / 库存、图片、落地页和配送设置。
-- [ ] 核验 Pinterest 实际发布、图片 / 文案 / 落地页、Variant 参数、发布记录和失败重试。
+- [ ] 核验 Pinterest 实际发布、图片 / 文案 / 落地页、Variant 参数、发布记录和失败重试。OAuth 连接、Board 选择和自动刷新已实现；待 Standard access、视频审核和端到端发布验证。
 - [ ] **PayPal Live 交易验收与健壮性**：Sandbox 已完成一笔端到端付款测试并确认订单 Paid；Production Live 凭证、Webhook ID 和部署已完成，配置接口返回 production，Card Fields 保持关闭。Live Webhook 尚未通过真实付款验证；待真实 `PAYMENT.CAPTURE.COMPLETED` 后核对 Webhook 投递和订单 Paid。补测取消、失败、重复通知、金额 / 币种、优惠与库存；修复并验证订单完成、优惠次数和库存更新的非原子事务风险。详见 `docs/paypal-advanced-checkout.md`。
 - [ ] 配置并验收订单邮件：Resend 发件域名及 Netlify 环境变量；验证顾客付款确认、发货通知和物流链接，以及店主“新订单已付款”通知。逻辑已实现，未完成正式环境配置与端到端验收前不视为完成。
 - [ ] 完成商城端到端验收：商品页、购物车、结账、运费与免邮、订单创建及订单确认。

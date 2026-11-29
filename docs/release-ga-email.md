@@ -1,4 +1,4 @@
-# GA4 与订单邮件上线记录
+# GA4、邮件与 Pinterest 上线记录
 
 **日期：** 2026-11-29  
 **状态：** 代码和本地验证完成；等待 Netlify 额度恢复后一次部署。  
@@ -10,6 +10,7 @@
 - 订单邮件：顾客付款确认、发货通知、店主新订单通知。
 - 联系表单：留言保存到 Admin 后通知店主邮箱，回复地址指向留言人。
 - Newsletter：新订阅同步到 Resend Contacts / Segment；退订通过 Resend Webhook 回写 Payload；历史名单用脚本同步。
+- Pinterest：Admin 内 OAuth 连接、Board 选择、Token 加密保存与自动刷新；定时发布使用已连接账号。
 - 邮件可靠性：Resend 临时失败自动重试一次，使用 `Idempotency-Key` 防止重复。
 - 相关文档、隐私政策、环境变量模板和测试。
 
@@ -25,8 +26,11 @@
 | `b8472e3` | 联系表单通知店主 |
 | `f5f0296` | GA4 电商事件参数测试 |
 | `b15b5e9` | Newsletter 同步 Resend 与退订回写 |
+| `7aad60b` | 更新 Newsletter 上线记录 |
+| `226c76b` | 精简环境变量模板 |
+| `77a1fbf` | Pinterest OAuth 连接与 Token 自动刷新 |
 
-本地 `main` 目前领先 `origin/main` 26 个提交，其中本轮 8 个。一次 `git push origin main` 会把这些提交一起部署；不要再分多次部署同一批代码。
+本地 `main` 目前领先 `origin/main` 29 个提交，其中本轮 11 个。一次 `git push origin main` 会把这些提交一起部署；不要再分多次部署同一批代码。
 
 ## Production 环境变量
 
@@ -38,9 +42,13 @@
 | `ORDER_NOTIFICATION_EMAIL` | `ginnynana@hotmail.com`（可逗号分隔多个） | 否 |
 | `RESEND_SEGMENT_ID` | Resend Newsletter Segment ID | 否 |
 | `RESEND_WEBHOOK_SECRET` | `whsec_...`（创建 Webhook 时生成） | 是 |
+| `PINTEREST_APP_ID` | Pinterest 开发者 App ID | 否 |
+| `PINTEREST_APP_SECRET` | Pinterest 开发者 App Secret | 是 |
+| `PINTEREST_REDIRECT_URI` | 可选，默认 `https://ginnynana.com/auth/pinterest/callback` | 否 |
+| `CRON_SECRET` | 已配置，用于手动调用发布 / 清理接口 | 是 |
 | `NEXT_PUBLIC_SITE_URL` | `https://ginnynana.com` | 否 |
 
-Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFICATION_EMAIL` 同时接收新订单、联系表单通知，并作为顾客邮件回复地址。Newsletter 联系人必须加入 `RESEND_SEGMENT_ID` 对应的 Segment 才能收到 Broadcast。
+Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFICATION_EMAIL` 同时接收新订单、联系表单通知，并作为顾客邮件回复地址。Newsletter 联系人必须加入 `RESEND_SEGMENT_ID` 对应的 Segment 才能收到 Broadcast。Pinterest 在 Admin 内连接后选择 Board，不再依赖固定的 Access Token。
 
 ## 一次部署步骤
 
@@ -49,13 +57,14 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 3. 确认 Resend Domains 已 Verified。
 4. 在 Resend Contacts → Segments 创建 Newsletter Segment，把 Segment ID 写入 `RESEND_SEGMENT_ID`。
 5. 在 Resend Webhooks 创建 `https://ginnynana.com/api/webhooks/resend`，选择 `contact.updated` 和 `contact.deleted`，把签名密钥写入 `RESEND_WEBHOOK_SECRET`。端点尚未部署时投递会失败，部署后可在 Resend 重放。
-6. 运行迁移状态检查：
+6. 本轮新增 Pinterest connection migration。确认 Production 环境变量后，先执行：
 
    ```bash
    npm run migrate:production -- status
+   npm run migrate:production -- apply
    ```
 
-   本轮没有新增 migration；如果显示历史待执行项，先按[数据库迁移说明](./database-migrations.md)处理，再部署。
+   新增字段为 `20261129_200000_add_pinterest_connection`；如果状态里还有更早的待执行项，一并按[数据库迁移说明](./database-migrations.md)处理，再部署代码。
 
 7. 一次推送并部署：
 
@@ -103,6 +112,19 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 4. 点击退订后，Resend Contact 变为 unsubscribed，Payload 状态也变为 unsubscribed（Webhook 正常时）。
 5. 历史名单执行 `npm run newsletter:sync -- --apply` 后，Resend Contacts 数量应接近 Payload active 订阅数。
 
+### Pinterest
+
+1. Admin → Marketing Studio → Pinterest publishing → **Connect Pinterest**。
+2. 完成 Pinterest OAuth，回到页面显示 Connected。
+3. 点 **Load boards**，选择并保存 Board。
+4. 选择商品和发布时间，创建 publishing post。
+5. 手动调用发布接口，确认 Pinterest 上出现 Pin、后台显示 `published` 和 Pin ID：
+   ```bash
+   curl -H "Authorization: Bearer $CRON_SECRET" \
+     https://ginnynana.com/api/cron/pinterest-publish
+   ```
+6. 撤销 / 过期后重新连接，确认自动刷新或提示重新授权。
+
 ### 失败排查
 
 - `503 usage_exceeded`：Netlify 额度问题，不是代码错误。
@@ -111,6 +133,8 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 - 函数日志显示 skipped：变量缺失、后缀或作用域不对，或没有重新构建。
 - Newsletter 显示 skipped：缺少 `RESEND_SEGMENT_ID` 或 `RESEND_API_KEY`。
 - Webhook 返回 503：缺少 `RESEND_WEBHOOK_SECRET`；返回 400：签名或时间戳不匹配。
+- Pinterest 显示 `Connect Pinterest` 失败：检查 `PINTEREST_APP_ID`、`PINTEREST_APP_SECRET` 和 Redirect URI 是否与 App 完全一致。
+- Pinterest 返回 401 / 空 Board：重新连接；Trial access 下创建的 Pin 只有创建者可见。
 
 ## 已知限制
 
@@ -121,3 +145,5 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 - Newsletter 同步需要 Resend Segment；未配置时只保存到 Payload。
 - 退订状态回写依赖 Resend Webhook；未配置时 Resend 仍会阻止发送，但 Payload 状态可能滞后。
 - 营销邮件使用 Resend Broadcasts，按联系人数量计费；网站当前不发送欢迎邮件或自动营销序列。
+- Pinterest 只有 Trial access，发布的 Pins 仅创建者可见；公开发布需要 Standard access 和视频审核。
+- Pinterest 定时 Netlify Function 仍处于移除状态；当前只能手动调用发布接口，恢复定时需从 Git 历史取回函数。

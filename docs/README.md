@@ -1,6 +1,6 @@
 # QuickCart 文档索引
 
-**最后整理：2026-11-28**
+**最后整理：2026-11-29**
 
 ## 先看这里
 
@@ -24,7 +24,7 @@
 | [商品工作台连接](./inventory-sync.md) | 本地商品工作台读取商品快照并经确认后同步商品／SKU 状态 | 接口代码已加入；密钥配置与各部署环境的端到端验收尚未执行 |
 | [PayPal 高级银行卡收款](./paypal-advanced-checkout.md) | Card Fields 部署配置、支付流程、联调测试和风险 | Sandbox 单笔端到端付款通过；Production Live 配置和部署完成，Card Fields 关闭；Live Webhook 与订单链路尚待真实付款验证，订单、优惠次数与库存更新仍有非原子事务风险 |
 | [Google Analytics 4 接入](./google-analytics.md) | GA4 环境变量、自动 page_view、电商事件和验证步骤 | 代码与衡量 ID 已配置；待 Netlify 额度恢复后部署，并完成 Realtime / DebugView 验证 |
-| [GA4 与订单邮件上线记录](./release-ga-email.md) | 本轮范围、环境变量、一次部署步骤和验收清单 | 代码与本地验证完成；生产 503 待额度恢复，尚未部署和线上验收 |
+| [GA4、邮件与 Pinterest 上线记录](./release-ga-email.md) | 本轮范围、环境变量、一次部署步骤和验收清单 | 代码与本地验证完成；生产 503 待额度恢复，尚未部署和线上验收 |
 
 ## 标记说明
 

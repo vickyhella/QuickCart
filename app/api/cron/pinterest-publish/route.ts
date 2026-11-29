@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { pinterestProductLink } from '@/lib/pinterest-product-link'
 import { getEnvironmentVariable } from '@/lib/environment-config'
+import { getPinterestAccessToken } from '@/lib/pinterest-connection'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -17,14 +18,22 @@ export async function GET(request: Request) {
   if (!secret || request.headers.get('authorization') !== `Bearer ${secret}`) {
     return NextResponse.json({ error: 'Unauthorized.' }, { status: 401 })
   }
-  const accessToken = getEnvironmentVariable('PINTEREST_ACCESS_TOKEN')
-  const boardID = getEnvironmentVariable('PINTEREST_BOARD_ID')
-  if (!accessToken || !boardID) {
-    return NextResponse.json({ error: 'Configure PINTEREST_ACCESS_TOKEN and PINTEREST_BOARD_ID.' }, { status: 503 })
+
+  const payload = await getPayload({ config })
+  let auth
+  try {
+    auth = await getPinterestAccessToken(payload)
+  } catch (error) {
+    console.error('Pinterest authorization unavailable:', error)
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'Pinterest authorization unavailable.' }, { status: 503 })
   }
+  if (!auth?.boardId) {
+    return NextResponse.json({ error: 'Connect Pinterest and choose a board in Marketing Studio.' }, { status: 503 })
+  }
+  const accessToken = auth.accessToken
+  const boardID = auth.boardId
 
   const deadline = performance.now() + batchBudgetMs
-  const payload = await getPayload({ config })
   const due = await payload.find({
     collection: 'pinterest-posts',
     where: { and: [{ status: { equals: 'scheduled' } }, { scheduledAt: { less_than_equal: new Date().toISOString() } }] },

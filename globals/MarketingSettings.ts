@@ -113,8 +113,9 @@ export const MarketingSettings: GlobalConfig = {
           label: 'Pinterest publishing',
           fields: [
             { name: 'pinterestTitleTemplate', type: 'text', defaultValue: '{productName} {length} {shape} Press-on Nails', admin: { description: 'Tokens: {brand}, {productName}, {productType}, {length}, {shape}, {size}.' } },
-            { name: 'pinterestDescriptionTemplate', type: 'textarea', defaultValue: 'Shop {productName} press-on nails by {brand}. {length} length, {shape} shape.', admin: { description: 'Requires PINTEREST_ACCESS_TOKEN and PINTEREST_BOARD_ID in your hosting environment. Cron publishing also requires CRON_SECRET.' } },
+            { name: 'pinterestDescriptionTemplate', type: 'textarea', defaultValue: 'Shop {productName} press-on nails by {brand}. {length} length, {shape} shape.', admin: { description: 'Requires a connected Pinterest account in the Pinterest publishing screen. Cron publishing also requires CRON_SECRET.' } },
             { name: 'pinterestPublishingSetup', type: 'textarea', admin: { readOnly: true, description: 'Pinterest publishing setup instructions.' } },
+            { name: 'pinterestConnection', type: 'json', admin: { hidden: true }, access: { read: () => false } },
           ],
         },
       ],

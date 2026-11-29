@@ -1289,13 +1289,22 @@ export interface MarketingSetting {
    */
   pinterestTitleTemplate?: string | null;
   /**
-   * Requires PINTEREST_ACCESS_TOKEN and PINTEREST_BOARD_ID in your hosting environment. Cron publishing also requires CRON_SECRET.
+   * Requires a connected Pinterest account in the Pinterest publishing screen. Cron publishing also requires CRON_SECRET.
    */
   pinterestDescriptionTemplate?: string | null;
   /**
    * Pinterest publishing setup instructions.
    */
   pinterestPublishingSetup?: string | null;
+  pinterestConnection?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -1406,6 +1415,7 @@ export interface MarketingSettingsSelect<T extends boolean = true> {
   pinterestTitleTemplate?: T;
   pinterestDescriptionTemplate?: T;
   pinterestPublishingSetup?: T;
+  pinterestConnection?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

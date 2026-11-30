@@ -1,5 +1,6 @@
 import config from '@/payload.config'
 import { unstable_cache } from 'next/cache'
+import { createHash } from 'node:crypto'
 import { getPayload } from 'payload'
 import { STOREFRONT_CACHE_SECONDS, STOREFRONT_NAVIGATION_TAG } from '@/lib/storefront-cache'
 import categoryImages from '@/config/category-images.json'
@@ -8,6 +9,10 @@ import { defaultProductDimensionOptions } from '@/lib/product-dimensions'
 import { filterOptionsWithProducts, usedDimensionValues } from '@/lib/storefront-dimensions'
 
 export const dynamic = 'force-dynamic'
+
+// 分类图直接来自仓库配置，编辑 JSON 或替换图片不会触发 CMS 失效；
+// 把配置内容纳入缓存键，改动后自动换一份缓存，避免继续返回已删除的旧图片路径。
+const categoryImageRevision = createHash('sha1').update(JSON.stringify(categoryImages)).digest('hex').slice(0, 8)
 
 const getNavigationData = unstable_cache(async () => {
   const payload = await getPayload({ config })
@@ -71,7 +76,7 @@ const getNavigationData = unstable_cache(async () => {
     shapes,
     pages,
   }
-}, [`storefront-navigation-v6-${contentSources.categoryImages}`], { revalidate: STOREFRONT_CACHE_SECONDS, tags: [STOREFRONT_NAVIGATION_TAG] })
+}, [`storefront-navigation-v6-${contentSources.categoryImages}-${categoryImageRevision}`], { revalidate: STOREFRONT_CACHE_SECONDS, tags: [STOREFRONT_NAVIGATION_TAG] })
 
 export async function GET() {
   let data

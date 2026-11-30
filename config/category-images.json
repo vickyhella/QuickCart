@@ -10,7 +10,7 @@
       "alt": "Short square press-on nails"
     },
     "medium": {
-      "image": "/site/categories/medium-square.webp",
+      "image": "/site/categories/medium-coffin.webp",
       "alt": "Medium square press-on nails"
     },
     "long": {
@@ -24,11 +24,11 @@
   },
   "shapes": {
     "square": {
-      "image": "/site/categories/medium-square.webp",
+      "image": "/site/categories/short-square.webp",
       "alt": "Square press-on nail shape"
     },
     "coffin": {
-      "image": "/site/categories/coffin.webp",
+      "image": "/site/categories/medium-coffin.webp",
       "alt": "Coffin press-on nail shape"
     },
     "oval": {

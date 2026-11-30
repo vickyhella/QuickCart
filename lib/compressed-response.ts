@@ -1,12 +1,8 @@
-// Route handlers and Response objects bypass Next.js response compression, so large
-// text payloads reach the browser uncompressed. Compress them here when the client
-// accepts gzip; Netlify passes an existing Content-Encoding through untouched.
-export function textResponse(request: Request, body: string, headers: Record<string, string>) {
-  const merged = new Headers(headers)
-  merged.set('Vary', 'Accept-Encoding')
-  const acceptsGzip = /\bgzip\b/i.test(request.headers.get('accept-encoding') || '')
-  if (!acceptsGzip) return new Response(body, { headers: merged })
-  merged.set('Content-Encoding', 'gzip')
-  const stream = new Blob([body]).stream().pipeThrough(new CompressionStream('gzip'))
-  return new Response(stream, { headers: merged })
+// Next.js already compresses text route-handler responses (its `compress` middleware,
+// on by default) and strips any Content-Encoding set by the handler. Serving a
+// pre-gzipped body therefore reaches the browser without the header, so the client
+// parses raw gzip bytes and throws "Unexpected token ... is not valid JSON".
+// Keep this helper as the single place that builds plain text responses.
+export function textResponse(_request: Request, body: string, headers: Record<string, string>) {
+  return new Response(body, { headers })
 }

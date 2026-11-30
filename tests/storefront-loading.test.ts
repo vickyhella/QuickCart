@@ -48,6 +48,21 @@ test('a failed catalogue request is not kept as a permanent failed promise', asy
 })
 
 
+test('a cached body that is not JSON is fetched again without the HTTP cache', async () => {
+  const original = globalThis.fetch
+  const calls: string[] = []
+  globalThis.fetch = async (_url, options) => {
+    calls.push(String(options?.cache))
+    return String(options?.cache) === 'reload'
+      ? Response.json({ docs: [] })
+      : new Response('\u001f\u008b\u0008garbage', { headers: { 'Content-Type': 'application/json' } })
+  }
+  try {
+    assert.deepEqual(await fetchStorefrontJSON('/corrupt-body-test'), { docs: [] })
+    assert.deepEqual(calls, ['default', 'reload'])
+  } finally { globalThis.fetch = original }
+})
+
 test('local Payload image sources skip the redirect that breaks the optimizer', () => {
   assert.equal(normalizeStorefrontImageSource('/api/media/file/nails.webp/'), '/api/media/file/nails.webp')
   assert.equal(normalizeStorefrontImageSource('/api/media/file/nails.webp/?v=1'), '/api/media/file/nails.webp?v=1')

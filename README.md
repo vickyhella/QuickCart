@@ -214,7 +214,8 @@ Storefront 通过 `components/GoogleAnalytics.jsx` 加载 GA4，并使用 `NEXT_
 - 客户端商品目录改为按需下载：变体压成 `[id, price, compareAtPrice, length, shape]` 元组，再由 `toStorefrontProduct` 还原，体积从 313 KB 降到 125 KB；只有购物车有内容、加入购物车或访问 `/by-length`、`/by-shape` 时才请求。
 - Payload 保存后只失效公开页面（`/`、`/all-products/`、`/sitemap.xml` 与商品、分类、内容页路由），不再清空整棵路由树，避免后台保存引发全站重渲染。
 - `/api/storefront/products`、`/navigation`、`/homepage`、`/homepage/settings` 使用公开 CDN 缓存（`s-maxage=900`），`/api/storefront/search` 为 `s-maxage=300`；这些接口对所有访客返回同一份数据。
-- 路由处理器默认不带压缩：`lib/compressed-response.ts` 按 `Accept-Encoding` 做 gzip。商品接口实测 125 KB → 12 KB，Merchant / Pinterest Feed 2.6 MB → 38 KB。
+- 路由处理器响应交给 Next.js 的服务端压缩（`compress` 默认开启）：商品接口实测 125 KB → 12 KB，Merchant / Pinterest Feed 2.6 MB → 38 KB。
+  - 不要在路由里自己 gzip 并设置 `Content-Encoding`：Next 会把处理器设置的该响应头去掉，浏览器拿到未解码的 gzip 字节，`response.json()` 抛 `Unexpected token ... is not valid JSON`（前端表现为 `Product loading failed`）。`lib/compressed-response.ts` 只负责拼装纯文本响应。
 - Merchant / Pinterest Feed 改为 CDN 缓存 15 分钟（原为 `no-store`，每次抓取都完整渲染目录）。
 - `robots.txt` 禁止抓取 `/search` 以及带 `page=`、`length=`、`shape=`、`color=`、`sale=`、`isNew=`、`variant=` 的 URL，避免筛选组合产生海量重复页面。
 - `netlify.toml` 对 `*.php`、`/wp-*`、`/.env*`、`/.git/*`、`/phpmyadmin*`、`/vendor/*`、`/cgi-bin/*` 以及 `/api/` 下的同名探测在边缘直接返回 404，扫描流量不进入函数或 Payload REST。

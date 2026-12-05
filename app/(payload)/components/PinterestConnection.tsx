@@ -82,6 +82,24 @@ export function PinterestConnection() {
     }
   }
 
+  const publishDue = async () => {
+    setBusy(true)
+    setMessage('')
+    try {
+      const response = await fetch('/api/pinterest/publish-due', { method: 'POST', credentials: 'same-origin' })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Could not publish due posts.')
+      const failed = (data.results || []).filter((result: { status: string }) => result.status === 'failed').length
+      setMessage(data.processed
+        ? `Published ${data.processed - failed} post(s)${failed ? `; ${failed} failed` : ''}${data.remaining ? ` · ${data.remaining} remaining` : ''}.`
+        : 'No due posts to publish.')
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Could not publish due posts.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const disconnect = async () => {
     if (!window.confirm('Disconnect this Pinterest account? Scheduled posts will not publish until you reconnect.')) return
     setBusy(true)
@@ -122,6 +140,7 @@ export function PinterestConnection() {
       </label>
       <button type="button" className="btn btn--style-secondary btn--size-medium" onClick={() => void loadBoards()} disabled={busy}>{busy ? 'Working…' : 'Load boards'}</button>
       <button type="button" className="btn btn--style-primary btn--size-medium" onClick={() => void saveBoard()} disabled={busy || !boardId}>Save board</button>
+      <button type="button" className="btn btn--style-primary btn--size-medium" onClick={() => void publishDue()} disabled={busy || !status.boardId}>{busy ? 'Working…' : 'Publish due now'}</button>
     </div>}
 
     {status.connected && !status.boardId && <p style={{ marginBottom: 0, color: 'var(--brand-text-secondary)' }}>Choose and save a board before scheduled posts can publish.</p>}

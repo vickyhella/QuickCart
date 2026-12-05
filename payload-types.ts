@@ -1246,6 +1246,7 @@ export interface MarketingSetting {
   homepageMysteryBoxDescription?: string | null;
   siteBrandName?: string | null;
   siteCustomerEmail?: string | null;
+  storeNotificationEmail?: string | null;
   siteSocialLinks?:
     | {
         [k: string]: unknown;
@@ -1400,6 +1401,7 @@ export interface MarketingSettingsSelect<T extends boolean = true> {
   homepageMysteryBoxDescription?: T;
   siteBrandName?: T;
   siteCustomerEmail?: T;
+  storeNotificationEmail?: T;
   siteSocialLinks?: T;
   siteDefaultSeoTitle?: T;
   siteDefaultSeoDescription?: T;

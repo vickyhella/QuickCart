@@ -1,5 +1,6 @@
 import * as homepageFeatured from './20261108_120000_add_homepage_featured';
 import * as pinterestConnection from './20261129_200000_add_pinterest_connection';
+import * as storeNotificationEmail from './20261205_130000_add_store_notification_email';
 import * as migration_20261013_085525 from './20261013_085525';
 import * as migration_20261013_143230_addStudioDescriptionTemplate from './20261013_143230_addStudioDescriptionTemplate';
 import * as migration_20261014_110652_add_marketing_workspace from './20261014_110652_add_marketing_workspace';
@@ -131,4 +132,5 @@ export const migrations = [
   },
   { up: homepageFeatured.up, down: homepageFeatured.down, name: '20261108_120000_add_homepage_featured' },
   { up: pinterestConnection.up, down: pinterestConnection.down, name: '20261129_200000_add_pinterest_connection' },
+  { up: storeNotificationEmail.up, down: storeNotificationEmail.down, name: '20261205_130000_add_store_notification_email' },
 ];

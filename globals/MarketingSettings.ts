@@ -90,6 +90,7 @@ export const MarketingSettings: GlobalConfig = {
           fields: [
             { name: 'siteBrandName', type: 'text', defaultValue: 'Ginny Nana' },
             { name: 'siteCustomerEmail', type: 'email', defaultValue: 'ginnynana@hotmail.com' },
+            { name: 'storeNotificationEmail', type: 'text', admin: { description: 'Order and contact form notifications go to these addresses. Separate multiple addresses with commas. Leave blank to use ORDER_NOTIFICATION_EMAIL.' } },
             { name: 'siteSocialLinks', type: 'json', defaultValue: [] },
             { name: 'siteDefaultSeoTitle', type: 'text', defaultValue: 'Ginny Nana | Handmade Press-On Nails' },
             { name: 'siteDefaultSeoDescription', type: 'textarea', defaultValue: 'Natural-looking, reusable press-on nails designed for everyday elegance.' },

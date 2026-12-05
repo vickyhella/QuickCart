@@ -1,6 +1,7 @@
 import { isAdminUser } from '../lib/admin-access'
 import type { CollectionConfig } from 'payload'
 import { getOrderEmailEvents, sendOrderEmail, sendOwnerOrderNotification } from '../lib/order-email.js'
+import { getStoreNotificationRecipients } from '../lib/store-notification.js'
 
 export const Orders: CollectionConfig = {
   slug: 'orders',
@@ -17,16 +18,17 @@ export const Orders: CollectionConfig = {
     description: 'Customer orders and fulfillment status.',
   },
   hooks: {
-    afterChange: [async ({ doc, previousDoc }) => {
+    afterChange: [async ({ doc, previousDoc, req }) => {
       const events = getOrderEmailEvents(doc, previousDoc)
+      const recipients = events.length ? await getStoreNotificationRecipients(req.payload) : []
       const sends: { label: string; send: () => Promise<{ sent: boolean; reason?: string }> }[] = events.map((type) => ({
         label: `${type} customer email`,
-        send: () => sendOrderEmail(doc, type),
+        send: () => sendOrderEmail(doc, type, { recipients }),
       }))
       if (events.includes('confirmation')) {
         sends.push({
           label: 'owner notification',
-          send: () => sendOwnerOrderNotification(doc),
+          send: () => sendOwnerOrderNotification(doc, { recipients }),
         })
       }
       // Customer and owner emails run in parallel so a slow mail provider does not

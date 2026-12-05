@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@/payload.config'
 import { sendContactNotification } from '@/lib/order-email'
+import { getStoreNotificationRecipients } from '@/lib/store-notification'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +28,8 @@ export async function POST(request) {
       overrideAccess: true,
     })
     try {
-      const result = await sendContactNotification(contactMessage)
+      const recipients = await getStoreNotificationRecipients(payload)
+      const result = await sendContactNotification(contactMessage, { recipients })
       if (!result.sent) console.info(`Contact message ${contactMessage.id} notification skipped: ${result.reason || 'not configured'}.`)
     } catch (error) {
       console.error(`Contact message ${contactMessage.id} notification failed:`, error)

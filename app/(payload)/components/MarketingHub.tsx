@@ -27,6 +27,7 @@ export function MarketingHub({ section }: { section: MarketingSection }) {
   const [reprocessFailures, setReprocessFailures] = useState<Array<{ id: string; filename: string; error: string }>>([])
   const [saveMessage, setSaveMessage] = useState('')
   const [error, setError] = useState('')
+  const [newsletterSync, setNewsletterSync] = useState({ busy: false, message: '' })
   const fieldStyle: CSSProperties = { boxSizing: 'border-box', width: '100%', minHeight: 44, padding: '10px 12px', border: '1px solid var(--brand-border)', borderRadius: 'var(--brand-radius-sm)', background: 'var(--brand-surface)', color: 'var(--brand-ink)', fontFamily: 'var(--font-body)', fontSize: 'var(--brand-font-size-control)' }
   const labelStyle: CSSProperties = { display: 'grid', gap: 8, minWidth: 0, color: 'var(--brand-text-primary)', fontWeight: 600 }
   const panelStyle: CSSProperties = { padding: '24px clamp(18px, 3vw, 32px)', marginBottom: 18, border: '1px solid var(--theme-elevation-200)', borderRadius: 'var(--brand-radius-md)', background: 'var(--brand-surface)' }
@@ -191,6 +192,44 @@ export function MarketingHub({ section }: { section: MarketingSection }) {
     }
   }
 
+  const syncNewsletterContacts = async () => {
+    setNewsletterSync({ busy: true, message: 'Starting newsletter sync…' })
+    const totals = { processed: 0, synced: 0, skipped: 0, failed: 0, totalDocs: 0 }
+    try {
+      let page = 1
+      while (true) {
+        const response = await fetch('/api/marketing/newsletter-sync', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ page }),
+        })
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'Newsletter sync failed.')
+        totals.processed += Number(data.processed) || 0
+        totals.synced += Number(data.synced) || 0
+        totals.skipped += Number(data.skipped) || 0
+        totals.failed += Number(data.failed) || 0
+        totals.totalDocs = Number(data.totalDocs) || totals.processed
+        setNewsletterSync({
+          busy: true,
+          message: `Synced ${totals.processed} / ${totals.totalDocs} subscribers…`,
+        })
+        if (!data.nextPage) break
+        page = Number(data.nextPage)
+      }
+      setNewsletterSync({
+        busy: false,
+        message: `Newsletter sync finished: ${totals.synced} synced, ${totals.skipped} skipped, ${totals.failed} failed.`,
+      })
+    } catch (cause) {
+      setNewsletterSync({
+        busy: false,
+        message: cause instanceof Error ? cause.message : 'Newsletter sync failed.',
+      })
+    }
+  }
+
   return <div>
     {error && <p role="alert">{error}</p>}
     {section === 'feeds' && <>
@@ -297,6 +336,12 @@ export function MarketingHub({ section }: { section: MarketingSection }) {
             <label style={labelStyle}>Social profile URLs (one per line)<textarea rows={4} style={{ ...fieldStyle, resize: 'vertical' }} value={Array.isArray(templates.siteSocialLinks) ? templates.siteSocialLinks.map((item: any) => item.url || '').join('\n') : templates.siteSocialLinks || ''} onChange={(event) => update('siteSocialLinks', event.target.value)} /></label>
             <label style={{ ...labelStyle, gridColumn: '1 / -1' }}>Default SEO description<textarea rows={3} style={{ ...fieldStyle, resize: 'vertical' }} value={templates.siteDefaultSeoDescription || ''} onChange={(event) => update('siteDefaultSeoDescription', event.target.value)} /></label>
           </div>
+        </section>}
+        {section === 'site' && <section style={panelStyle}>
+          <h2 style={{ marginTop: 0 }}>Newsletter subscribers</h2>
+          <p style={{ lineHeight: 1.6 }}>New signups sync to Resend automatically. Use this to backfill existing subscribers into the configured Resend Segment; it may take several batches.</p>
+          <button type="button" disabled={newsletterSync.busy} onClick={() => void syncNewsletterContacts()} className="ui-button ui-button--secondary">{newsletterSync.busy ? 'Syncing subscribers…' : 'Sync newsletter subscribers to Resend'}</button>
+          {newsletterSync.message && <p role="status" style={{ marginBottom: 0 }}>{newsletterSync.message}</p>}
         </section>}
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 16, marginBottom: 20, ...(['seo', 'metadata'].includes(section) ? { position: 'sticky', bottom: 12, zIndex: 10, padding: '14px 18px', background: 'var(--brand-surface)', border: '1px solid var(--brand-border)', borderRadius: 'var(--brand-radius-sm)', boxShadow: '0 4px 20px rgb(0 0 0 / .06)' } : {}) }}>
         <button type="button" disabled={saving} onClick={() => void saveMarketingSettings(templates)} className="ui-button ui-button--primary">{saving ? 'Saving…' : section === 'homepage' ? 'Save homepage settings' : section === 'seo' ? 'Save SEO templates' : section === 'metadata' ? 'Save image metadata templates' : section === 'site' ? 'Save site settings' : 'Save compression settings'}</button>

@@ -165,3 +165,17 @@ test('owner notification is skipped until configured and replies to the customer
   assert.match(body.subject, /New paid order/)
   assert.equal(request.options.headers['Idempotency-Key'], 'quickcart/order-GN-ABC123/owner')
 })
+
+test('explicit notification recipients override the environment list', async () => {
+  let request
+  const result = await sendOwnerOrderNotification(ownerOrder, {
+    env: resendEnv,
+    recipients: ['ops@example.com'],
+    fetchImpl: async (url, options) => {
+      request = { url, options }
+      return new Response(null, { status: 200 })
+    },
+  })
+  assert.deepEqual(result, { sent: true })
+  assert.deepEqual(JSON.parse(request.options.body).to, ['ops@example.com'])
+})

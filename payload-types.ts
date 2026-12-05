@@ -559,7 +559,7 @@ export interface Discount {
   createdAt: string;
 }
 /**
- * Schedule product and variant Pins. Publishing requires Pinterest API credentials and a public image URL.
+ * Schedule product and variant Pins. Connect Pinterest in Marketing Studio, choose a board, and use a public image URL.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pinterest-posts".
@@ -1246,6 +1246,9 @@ export interface MarketingSetting {
   homepageMysteryBoxDescription?: string | null;
   siteBrandName?: string | null;
   siteCustomerEmail?: string | null;
+  /**
+   * Order and contact form notifications go to these addresses. Separate multiple addresses with commas. Leave blank to use ORDER_NOTIFICATION_EMAIL.
+   */
   storeNotificationEmail?: string | null;
   siteSocialLinks?:
     | {

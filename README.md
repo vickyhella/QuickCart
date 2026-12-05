@@ -107,7 +107,7 @@ Storefront 使用共享 CSS 变量管理颜色、内容最大宽度、页面留�
 
 数据库流量优化与上线观察见[数据库流量维护说明](./docs/database-traffic.md)。公开目录按 100 件分批读取并在服务器共享，搜索不再按不同关键词重复查询 Neon；首页配置与普通 CMS 页面同样缓存 15 分钟；仓库来源的政策页静态生成。商品工作台远程同步为用户手动触发，只从 Neon 读取工作台需要的字段，不进行后台轮询。后台商品发布、下架、库存更新、页面 / 分类 / 首页设置保存及图片替换会清除相关缓存；浏览器 API 响应保留 `no-store`。站点身份和配送工作日新增字段需部署前应用 migration `20261029_120000_add_site_identity_settings`，步骤见[数据库迁移说明](./docs/database-migrations.md)。
 
-`/by-length` 和 `/by-shape` 先展示正方形分类图卡片，再进入对应商品；分类预览图按来源从仓库或 Product Dimensions Admin 读取。Pages 的 slug 默认由标题生成，手动指定时保留自定义值；展示位置可将已发布内容加入 How to Use 下拉菜单或页脚两栏。核心政策、About Us 和 Contact Us 默认仓库维护；`npm run seed:pages` 预览 Admin 页面初始化，`--apply` 补建缺失页，`--overwrite` 更新现有正文。Merchant Center feed 会把商品 Markdown 转为基础 HTML 格式输出。
+`/by-length` 和 `/by-shape` 先展示正方形分类图卡片，再进入对应商品；分类预览图按来源从仓库或 Product Dimensions Admin 读取。By Shape 分类按在售商品数量从多到少排列，数量相同按默认甲型顺序；By Length 保持长度顺序不变。Pages 的 slug 默认由标题生成，手动指定时保留自定义值；展示位置可将已发布内容加入 How to Use 下拉菜单或页脚两栏。核心政策、About Us 和 Contact Us 默认仓库维护；`npm run seed:pages` 预览 Admin 页面初始化，`--apply` 补建缺失页，`--overwrite` 更新现有正文。Merchant Center feed 会把商品 Markdown 转为基础 HTML 格式输出。
 
 
 导航栏人像图标进入 `/account`，支持邮箱密码登录、退出及查看本人邮箱下的订单。顾客由 `collections/Customers.ts` 管理，`Users` 仍为管理员账户。`components/CustomerAccount.jsx` 是顾客界面，`app/api/customer/` 负责独立的 HTTP-only Cookie 和订单查询；`lib/admin-access.ts` 保证顾客没有后台管理权限。

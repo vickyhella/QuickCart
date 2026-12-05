@@ -27,7 +27,21 @@ export default function ProductDimensionFilter({ dimension }) {
   const configured = dimension === 'length' ? storefrontNavigation.lengths : storefrontNavigation.shapes
   const options = useMemo(() => {
     const source = configured.length ? configured : [...new Set(productDimensionValues(products, dimension).map((value) => ({ value, label: formatDimension(value), image: null })))]
-    return source.map((option) => ({ ...option, value: String(option.value) })).sort((a, b) => (defaults[dimension].indexOf(a.value) < 0 ? 99 : defaults[dimension].indexOf(a.value)) - (defaults[dimension].indexOf(b.value) < 0 ? 99 : defaults[dimension].indexOf(b.value)))
+    const normalized = source.map((option) => ({ ...option, value: String(option.value) }))
+    const order = new Map(normalized.map((option, index) => [option.value, index]))
+    const counts = dimension === 'shape'
+      ? new Map(normalized.map((option) => [option.value, products.filter((product) => productMatchesDimension(product, 'shape', option.value)).length]))
+      : null
+    return normalized.sort((a, b) => {
+      if (counts) {
+        const countDifference = (counts.get(b.value) || 0) - (counts.get(a.value) || 0)
+        if (countDifference) return countDifference
+      }
+      const aRank = defaults[dimension].indexOf(a.value)
+      const bRank = defaults[dimension].indexOf(b.value)
+      const rankDifference = (aRank < 0 ? 99 : aRank) - (bRank < 0 ? 99 : bRank)
+      return rankDifference || (order.get(a.value) || 0) - (order.get(b.value) || 0)
+    })
   }, [configured, dimension, products])
   useEffect(() => {
     const value = new URLSearchParams(window.location.search).get(dimension)

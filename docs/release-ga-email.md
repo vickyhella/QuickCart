@@ -1,10 +1,10 @@
 # GA4、邮件与 Pinterest 上线记录
 
-**日期：** 2026-11-29
+**日期：** 2026-12-05
 
 **状态：** 代码和本地验证完成；等待 Netlify 额度恢复后一次部署。
 
-**生产状态（2026-11-29）：** `https://ginnynana.com` 返回 `503 usage_exceeded`，响应头 `server: Netlify`，暂无法部署和线上验收。
+**生产状态（2026-12-05）：** `https://ginnynana.com` 返回 `503 usage_exceeded`，响应头 `server: Netlify`，暂无法部署和线上验收。
 
 ## 本轮范围
 
@@ -32,7 +32,7 @@
 | `226c76b` | 精简环境变量模板 |
 | `77a1fbf` | Pinterest OAuth 连接与 Token 自动刷新 |
 
-本地 `main` 目前领先 `origin/main` 29 个提交，其中本轮 11 个。一次 `git push origin main` 会把这些提交一起部署；不要再分多次部署同一批代码。
+本地 `main` 目前包含本轮提交和之前积压的提交。一次 `git push origin main` 会把这些提交一起部署；不要再分多次部署同一批代码。
 
 ## Production 环境变量
 
@@ -128,6 +128,17 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
    ```
 6. 撤销 / 过期后重新连接，确认自动刷新或提示重新授权。
 
+### Video demo 录制顺序
+
+1. 登录 QuickCart Admin，进入 Marketing Studio → Pinterest publishing。
+2. 点 Connect Pinterest，展示 Pinterest 授权页并完成授权。
+3. 回到页面，Load boards，选择并保存一个 Board。
+4. 选择一个有图片的商品，设置发布时间，创建 publishing post。
+5. 手动调用 `/api/cron/pinterest-publish`，展示成功状态和 Pin ID。
+6. 打开 Pinterest 对应 Board，展示刚发布的 Pin。
+
+视频用 MP4、20–60 fps、小于 2GB；无需剪辑，屏幕录制即可。提交 Standard access 时在 Upgrade 页面拖入视频。
+
 ### 失败排查
 
 - `503 usage_exceeded`：Netlify 额度问题，不是代码错误。
@@ -150,3 +161,5 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 - 营销邮件使用 Resend Broadcasts，按联系人数量计费；网站当前不发送欢迎邮件或自动营销序列。
 - Pinterest 只有 Trial access，发布的 Pins 仅创建者可见；公开发布需要 Standard access 和视频审核。
 - Pinterest 定时 Netlify Function 仍处于移除状态；当前只能手动调用发布接口，恢复定时需从 Git 历史取回函数。
+- 缺货变体仍保留在 Pinterest Feed 中并标记 `out of stock`；Pinterest 不展示，补货后自动恢复，不需要重新部署。
+- Pinterest Error 100 / “Product information is 7 days out of date” 通常是生产 503 导致 Feed 抓取失败；站点恢复后重新抓取即可，不是 Feed XML 格式问题。

@@ -23,7 +23,7 @@
 
 ## Newsletter
 
-订阅区缩小后位于 Footer 上方，仍使用现有 API 保存邮箱、同意时间和来源，重复订阅不创建重复记录。配置 `RESEND_SEGMENT_ID` 后，新订阅会同步到 Resend Contacts 并加入该 Segment；已存在的 active 订阅也会补齐 Segment。未配置时仍正常保存到 Payload，只跳过 Resend 同步。
+订阅区缩小后位于 Footer 上方，仍使用现有 API 保存邮箱、同意时间和来源，重复订阅不创建重复记录。配置 `RESEND_SEGMENT_ID` 后，新订阅会同步到 Resend Contacts 并加入该 Segment；已存在的 active 订阅也会补齐 Segment。未配置时仍正常保存到 Payload，只跳过 Resend 同步。历史订阅可在 **Marketing Studio → Site → Sync newsletter subscribers to Resend** 分批运行，也可使用本地脚本。
 
 Resend Broadcast 的退订链接由 Resend 处理。配置 Webhook `https://ginnynana.com/api/webhooks/resend`，选择 `contact.updated` 和 `contact.deleted`，把签名密钥写入 `RESEND_WEBHOOK_SECRET`，退订 / 恢复订阅会同步回 Payload。历史订阅在配置完成后先预览再执行：
 

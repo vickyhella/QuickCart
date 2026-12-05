@@ -9,9 +9,9 @@
 ## 本轮范围
 
 - GA4：Storefront 按环境加载，自动 `page_view`，并上报 `view_item`、`add_to_cart`、`begin_checkout`、`purchase`。
-- 订单邮件：顾客付款确认、发货通知、店主新订单通知。
+- 订单邮件：顾客付款确认、发货通知、店主新订单通知；店主通知邮箱可在 Admin 配置，环境变量作为回退。
 - 联系表单：留言保存到 Admin 后通知店主邮箱，回复地址指向留言人。
-- Newsletter：新订阅同步到 Resend Contacts / Segment；退订通过 Resend Webhook 回写 Payload；历史名单用脚本同步。
+- Newsletter：新订阅同步到 Resend Contacts / Segment；退订通过 Resend Webhook 回写 Payload；历史名单可在 Admin 分批同步，也保留脚本。
 - Pinterest：Admin 内 OAuth 连接、Board 选择、Token 加密保存与自动刷新；定时发布使用已连接账号。
 - 邮件可靠性：Resend 临时失败自动重试一次，使用 `Idempotency-Key` 防止重复。
 - 相关文档、隐私政策、环境变量模板和测试。
@@ -50,7 +50,7 @@
 | `CRON_SECRET` | 已配置，用于手动调用发布 / 清理接口 | 是 |
 | `NEXT_PUBLIC_SITE_URL` | `https://ginnynana.com` | 否 |
 
-Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFICATION_EMAIL` 同时接收新订单、联系表单通知，并作为顾客邮件回复地址。Newsletter 联系人必须加入 `RESEND_SEGMENT_ID` 对应的 Segment 才能收到 Broadcast。Pinterest 在 Admin 内连接后选择 Board，不再依赖固定的 Access Token。
+Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。订单和联系表单通知优先使用 Admin → Marketing settings → Site identity → Store notification email，未填写时回退 `ORDER_NOTIFICATION_EMAIL`。Newsletter 联系人必须加入 `RESEND_SEGMENT_ID` 对应的 Segment 才能收到 Broadcast。Pinterest 在 Admin 内连接后选择 Board，不再依赖固定的 Access Token。
 
 ## 一次部署步骤
 
@@ -60,14 +60,14 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 4. 在 Resend Contacts → Segments 创建 Newsletter Segment，把 Segment ID 写入 `RESEND_SEGMENT_ID`。
 5. 在 Resend Webhooks 创建 `https://ginnynana.com/api/webhooks/resend`，选择 `contact.updated` 和 `contact.deleted`，把签名密钥写入 `RESEND_WEBHOOK_SECRET`。端点尚未部署时投递会失败，部署后可在 Resend 重放。
 6. 确认 Pinterest App 已登记 Redirect URI `https://ginnynana.com/auth/pinterest/callback`，并在 Netlify 配置 `PINTEREST_APP_ID`、`PINTEREST_APP_SECRET`、`PINTEREST_REDIRECT_URI`。Standard access 不阻塞部署，但公开发布 Pin 前必须完成审核。
-7. 本轮新增 Pinterest connection migration。确认 Production 环境变量后，先执行：
+7. 本轮新增 Pinterest connection 和 Store notification email 两项 migration。确认 Production 环境变量后，先执行：
 
    ```bash
    npm run migrate:production -- status
    npm run migrate:production -- apply
    ```
 
-   新增字段为 `20261129_200000_add_pinterest_connection`；如果状态里还有更早的待执行项，一并按[数据库迁移说明](./database-migrations.md)处理，再部署代码。
+   新增字段为 `20261129_200000_add_pinterest_connection` 和 `20261205_130000_add_store_notification_email`；如果状态里还有更早的待执行项，一并按[数据库迁移说明](./database-migrations.md)处理，再部署代码。
 
 8. 一次推送并部署：
 
@@ -113,7 +113,7 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 2. Admin → Newsletter subscribers 有记录，Resend Contacts 有同一邮箱且已加入指定 Segment。
 3. Resend Broadcast 使用带退订链接的模板发送，确认能收到。
 4. 点击退订后，Resend Contact 变为 unsubscribed，Payload 状态也变为 unsubscribed（Webhook 正常时）。
-5. 历史名单执行 `npm run newsletter:sync -- --apply` 后，Resend Contacts 数量应接近 Payload active 订阅数。
+5. 历史名单可在 Marketing Studio → Site 点 **Sync newsletter subscribers to Resend**，或执行 `npm run newsletter:sync -- --apply`；完成后 Resend Contacts 数量应接近 Payload active 订阅数。
 
 ### Pinterest
 

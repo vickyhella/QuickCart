@@ -56,3 +56,12 @@ npm run migrate:production -- apply
 ```
 
 该字段为新增可空列，旧代码部署后可继续运行；不要回滚或删除字段，否则会丢失已连接的 Pinterest 凭据。
+
+## 2026-12-05：Store notification email
+
+新增 `20261205_130000_add_store_notification_email`，在 `marketing_settings` 增加 `store_notification_email varchar`，用于让 Admin 配置订单 / 联系表单通知邮箱；不修改现有订单或邮件配置。部署前与 Pinterest migration 一起执行：
+
+```bash
+npm run migrate:production -- status
+npm run migrate:production -- apply
+```

@@ -18,7 +18,7 @@ export const PinterestPosts: CollectionConfig = {
     },
     useAsTitle: 'title',
     defaultColumns: ['title', 'product', 'status', 'scheduledAt', 'publishedAt'],
-    description: 'Schedule product and variant Pins. Publishing requires Pinterest API credentials and a public image URL.',
+    description: 'Schedule product and variant Pins. Connect Pinterest in Marketing Studio, choose a board, and use a public image URL.',
   },
   hooks: {
     beforeValidate: [async ({ data, req }) => {

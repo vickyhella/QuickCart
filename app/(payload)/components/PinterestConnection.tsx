@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 type Status = {
   connected: boolean
@@ -39,7 +39,7 @@ export function PinterestConnection() {
     void loadStatus()
   }, [])
 
-  const loadBoards = async () => {
+  const loadBoards = useCallback(async () => {
     setBusy(true)
     setMessage('')
     try {
@@ -53,7 +53,11 @@ export function PinterestConnection() {
     } finally {
       setBusy(false)
     }
-  }
+  }, [])
+
+  useEffect(() => {
+    if (status?.connected) void loadBoards()
+  }, [loadBoards, status?.connected])
 
   const saveBoard = async () => {
     const board = boards.find((item) => item.id === boardId)

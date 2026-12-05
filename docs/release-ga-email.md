@@ -121,7 +121,7 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 2. 完成 Pinterest OAuth，回到页面显示 Connected。
 3. 点 **Load boards**，选择并保存 Board。
 4. 选择商品和发布时间，创建 publishing post。
-5. 手动调用发布接口，确认 Pinterest 上出现 Pin、后台显示 `published` 和 Pin ID：
+5. 在 Pinterest publishing 点 **Publish due now**，或调用发布接口，确认 Pinterest 上出现 Pin、后台显示 `published` 和 Pin ID：
    ```bash
    curl -H "Authorization: Bearer $CRON_SECRET" \
      https://ginnynana.com/api/cron/pinterest-publish
@@ -134,7 +134,7 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 2. 点 Connect Pinterest，展示 Pinterest 授权页并完成授权。
 3. 回到页面，Load boards，选择并保存一个 Board。
 4. 选择一个有图片的商品，设置发布时间，创建 publishing post。
-5. 手动调用 `/api/cron/pinterest-publish`，展示成功状态和 Pin ID。
+5. 在 Admin 点 **Publish due now**，展示成功状态和 Pin ID。
 6. 打开 Pinterest 对应 Board，展示刚发布的 Pin。
 
 视频用 MP4、20–60 fps、小于 2GB；无需剪辑，屏幕录制即可。提交 Standard access 时在 Upgrade 页面拖入视频。
@@ -160,6 +160,6 @@ Resend 域名 `ginnynana.com` 需在控制台显示 **Verified**。`ORDER_NOTIFI
 - 退订状态回写依赖 Resend Webhook；未配置时 Resend 仍会阻止发送，但 Payload 状态可能滞后。
 - 营销邮件使用 Resend Broadcasts，按联系人数量计费；网站当前不发送欢迎邮件或自动营销序列。
 - Pinterest 只有 Trial access，发布的 Pins 仅创建者可见；公开发布需要 Standard access 和视频审核。
-- Pinterest 定时 Netlify Function 仍处于移除状态；当前只能手动调用发布接口，恢复定时需从 Git 历史取回函数。
+- Pinterest 定时 Netlify Function 仍处于移除状态；当前可在 Admin 点 **Publish due now** 手动发布，或调用保护接口，恢复自动定时需从 Git 历史取回函数。
 - 缺货变体仍保留在 Pinterest Feed 中并标记 `out of stock`；Pinterest 不展示，补货后自动恢复，不需要重新部署。
 - Pinterest Error 100 / “Product information is 7 days out of date” 通常是生产 503 导致 Feed 抓取失败；站点恢复后重新抓取即可，不是 Feed XML 格式问题。

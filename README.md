@@ -182,7 +182,7 @@ Media → Image names & metadata 使用与 SEO 相同的编辑 / 预览布局；
 
 Pinterest 已支持在 Admin 内连接账号：Marketing Studio → Pinterest publishing → **Connect Pinterest**，完成 Pinterest OAuth 后选择并保存 Board。Access / Refresh Token 加密保存在 Marketing settings 中，发布前自动刷新；Refresh Token 过期后需要重新连接。OAuth 使用 `PINTEREST_APP_ID` 和 `PINTEREST_APP_SECRET`，回调地址默认 `{NEXT_PUBLIC_SITE_URL}/auth/pinterest/callback`，可用 `PINTEREST_REDIRECT_URI` 覆盖。新增迁移 `20261129_200000_add_pinterest_connection`，部署前必须执行 `npm run migrate:production -- apply`。
 
-原 `netlify/functions/pinterest-publish.ts` 仍处于移除状态，部署后不会自动定时发布；`/api/cron/pinterest-publish` 接口保留，可在配置 `CRON_SECRET` 后手动调用，或从 Git 历史取回定时函数后重新部署。旧的 `PINTEREST_ACCESS_TOKEN` / `PINTEREST_BOARD_ID` 仍可作为回退值，但正常使用 OAuth 连接后不需要设置。
+原 `netlify/functions/pinterest-publish.ts` 仍处于移除状态，部署后不会自动定时发布；Admin 的 Pinterest publishing 提供 **Publish due now**，也可以配置 `CRON_SECRET` 后手动调用 `/api/cron/pinterest-publish`，或从 Git 历史取回定时函数后重新部署。旧的 `PINTEREST_ACCESS_TOKEN` / `PINTEREST_BOARD_ID` 仍可作为回退值，但正常使用 OAuth 连接后不需要设置。
 
 公开发布需要 Pinterest Standard access；Trial access 创建的 Pins 只对创建者可见。申请 Standard 需要在 Upgrade 页面提交视频 demo，展示 OAuth 连接和实际发布流程。
 

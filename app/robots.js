@@ -34,7 +34,8 @@ export default function robots() {
           '/*color=',
           '/*sale=',
           '/*isNew=',
-          '/*variant=',
+          // 注意：不要屏蔽 ?variant=。Merchant / Pinterest Feed 的商品落地链接使用
+          // /product/<slug>/?variant=<id>，屏蔽后 Googlebot 无法抓取变体商品页。
         ],
       },
       ...heavyCrawlers.map((userAgent) => ({ userAgent, disallow: '/' })),

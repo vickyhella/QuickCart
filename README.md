@@ -196,7 +196,7 @@ Pinterest 已支持在 Admin 内连接账号：Marketing Studio → Pinterest pu
 
 - `/robots.txt` 声明 `/sitemap.xml`。站点地图包含公开入口和符合索引条件的已发布商品，商品详情默认使用正式域名下的 slug 作为 canonical，并保留后台手工设置。
 - 首页按 X-Short、Short、Medium、Long、X-Long 展示五档长度，卡片进入对应的长度筛选。首页精选、`/all-products/` 和 `/collections/short/`、`/collections/oval/` 在服务端输出商品链接。商品列表每页 24 款，筛选状态保存在 URL。商品详情支持 `?variant=ID` 分享链接：页面本身由 ISR 缓存，规格在浏览器挂载后按参数恢复；同时输出商品与变体结构化数据。
-- `/api/merchant/feed.xml` 统一使用 `https://ginnynana.com` 生成商品落地链接，保留变体参数。部署后在 Search Console 提交站点地图，并在 Merchant Center 重新获取 Feed。无需数据库 migration。验收步骤见 [SEO 上线验收](./docs/storefront-seo.md)。
+- `/api/merchant/feed.xml` 统一使用 `https://ginnynana.com` 生成商品落地链接，保留变体参数 `?variant=ID`；`robots.txt` 不得屏蔽该参数，否则 Googlebot 无法抓取变体落地页。部署后在 Search Console 提交站点地图，并在 Merchant Center 重新获取 Feed。无需数据库 migration。验收步骤见 [SEO 上线验收](./docs/storefront-seo.md)。
 - `/api/pinterest/feed.xml`（Pinterest Catalogs 商品源）同样固定用 `https://ginnynana.com` 生成 `g:link`，不再读取 `NEXT_PUBLIC_SITE_URL`，避免把部署预览域名 `*.netlify.app` 提交成商品链接（Pinterest Error 139：链接域名与已验证域名不符）。`g:price`、`g:sale_price` 会把 `NEXT_PUBLIC_CURRENCY` 规范成 ISO-4217 三字母代码（`$` → `USD`），修复 Error 113 价格格式错误及由此连带的 Warning 125（sale_price 高于原价）。改动后需重新部署再在 Pinterest Catalogs 抓取 Feed；Netlify Production 的 `NEXT_PUBLIC_SITE_URL` 仍建议改为 `https://ginnynana.com`，订单邮件等外链在用它。
 
 ## Google Analytics
@@ -217,7 +217,7 @@ Storefront 通过 `components/GoogleAnalytics.jsx` 加载 GA4，并使用 `NEXT_
 - 路由处理器响应交给 Next.js 的服务端压缩（`compress` 默认开启）：商品接口实测 125 KB → 12 KB，Merchant / Pinterest Feed 2.6 MB → 38 KB。
   - 不要在路由里自己 gzip 并设置 `Content-Encoding`：Next 会把处理器设置的该响应头去掉，浏览器拿到未解码的 gzip 字节，`response.json()` 抛 `Unexpected token ... is not valid JSON`（前端表现为 `Product loading failed`）。`lib/compressed-response.ts` 只负责拼装纯文本响应。
 - Merchant / Pinterest Feed 改为 CDN 缓存 15 分钟（原为 `no-store`，每次抓取都完整渲染目录）。
-- `robots.txt` 禁止抓取 `/search` 以及带 `page=`、`length=`、`shape=`、`color=`、`sale=`、`isNew=`、`variant=` 的 URL，避免筛选组合产生海量重复页面。
+- `robots.txt` 禁止抓取 `/search` 以及带 `page=`、`length=`、`shape=`、`color=`、`sale=`、`isNew=` 的 URL，避免筛选组合产生海量重复页面。`?variant=` 必须保持可抓取：Merchant / Pinterest Feed 的变体商品落地链接都带该参数，屏蔽会导致 Google Merchant Center 报 “Unable to check product pages” 并使变体商品无法通过审核。
 - `netlify.toml` 对 `*.php`、`/wp-*`、`/.env*`、`/.git/*`、`/phpmyadmin*`、`/vendor/*`、`/cgi-bin/*` 以及 `/api/` 下的同名探测在边缘直接返回 404，扫描流量不进入函数或 Payload REST。
 - `/all-products`、`/collections/*` 需要读取分页与筛选参数，仍按请求渲染，但通过 `next.config.mjs` 的 `headers()` 设置 `s-maxage=300`，由 CDN 缓存同一 URL 的重复请求。
 - `images` 限定 WebP、`minimumCacheTTL` 7 天并收紧 `deviceSizes` / `imageSizes`；Netlify Image CDN 会接管 `/_next/image`，不计入函数计算。
